@@ -11,41 +11,41 @@
   width: auto;
   max-width: none;
   object-fit: contain;
-  /* Softly feathers only the outermost empty 5% perimeter so the JPEG corner vignette blends invisibly into #FAE7D9 */
+  /* Softly feathers only the empty outer margin (artwork sits inside 18%-82% X, 11%-75% Y) */
   -webkit-mask-image:
-    linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 6%, #000 92%, transparent 100%);
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(to right, transparent 0%, #000 7%, #000 93%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 6%, #000 92%, transparent 100%);
+    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
   mask-composite: intersect;
 }
 
 .brand-logo--header .brand-logo__img {
-  height: 76px;
+  height: 80px;
 }
 
 .brand-logo--footer .brand-logo__img {
-  height: 92px;
+  height: 118px;
 }
 
 .brand-logo--drawer .brand-logo__img {
-  height: 62px;
+  height: 82px;
 }
 
 @media (max-width: 899px) {
   .brand-logo--header .brand-logo__img {
-    height: 60px;
+    height: 62px;
   }
 
   .brand-logo--footer .brand-logo__img {
-    height: 82px;
+    height: 100px;
   }
 }
 
 @media (max-width: 420px) {
   .brand-logo--header .brand-logo__img {
-    height: 52px;
+    height: 54px;
   }
 }

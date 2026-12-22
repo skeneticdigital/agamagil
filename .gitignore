@@ -1,8 +1,10 @@
 # Dependencies
 node_modules/
 
-# Production build output (generated separately in ./dist via `npm run build`)
+# Production build output & archives (generated separately in ./dist via `npm run build`)
 dist/
+dist.zip
+dist.tar.gz
 
 # Environment & secrets
 .env

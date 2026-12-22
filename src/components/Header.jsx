@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
+import { CircleUserRound, Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
-import { siteConfig } from '../config/siteConfig';
 import './Header.css';
 
 const PRIMARY_NAV = [
@@ -13,15 +12,25 @@ const PRIMARY_NAV = [
   { label: 'Contact Us', to: '/contact' },
 ];
 
+const DRAWER_NAV = [
+  { label: 'Home', to: '/', end: true },
+  { label: 'Shop', to: '/shop' },
+  { label: 'Ghee', to: '/product/traditional-bilona-cow-ghee' },
+  { label: 'Oils', to: '/product/wood-pressed-gingelly-oil' },
+  { label: 'Spices', to: '/product/slow-ground-erode-turmeric' },
+  { label: 'About Us', to: '/about' },
+  { label: 'Contact Us', to: '/contact' },
+];
+
 export default function Header() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const { itemCount } = useCart();
   const { count: wishlistCount } = useWishlist();
   const location = useLocation();
 
   useEffect(() => {
-    setMobileMenuOpen(false);
+    setMenuOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -34,12 +43,12 @@ export default function Header() {
   }, []);
 
   useEffect(() => {
-    if (!mobileMenuOpen) return undefined;
+    if (!menuOpen) return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false);
+      if (event.key === 'Escape') setMenuOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
 
@@ -47,40 +56,40 @@ export default function Header() {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [mobileMenuOpen]);
+  }, [menuOpen]);
 
   return (
     <>
       <header className={`site-header ${isScrolled ? 'site-header--scrolled' : ''}`}>
         <div className="container site-header__inner">
-          {/* Left: Desktop Navigation & Mobile Hamburger */}
+          {/* Left: Bordered 3-Line Menu Trigger + Desktop Pill Navigation */}
           <div className="site-header__left">
             <button
               type="button"
-              className="site-header__menu-toggle"
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-navigation-drawer"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="site-header__menu-btn"
+              aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={menuOpen}
+              aria-controls="site-navigation-drawer"
+              onClick={() => setMenuOpen((prev) => !prev)}
             >
-              {mobileMenuOpen ? (
-                <X size={22} strokeWidth={1.6} aria-hidden="true" />
-              ) : (
-                <Menu size={22} strokeWidth={1.6} aria-hidden="true" />
-              )}
+              <Menu size={20} strokeWidth={1.7} aria-hidden="true" />
             </button>
 
-            <nav className="site-header__nav" aria-label="Primary navigation">
-              {PRIMARY_NAV.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  className={({ isActive }) =>
-                    `site-header__nav-link ${isActive ? 'site-header__nav-link--active' : ''}`
-                  }
-                >
-                  {item.label}
-                </NavLink>
+            <nav className="site-header__nav-pill" aria-label="Primary navigation">
+              {PRIMARY_NAV.map((item, index) => (
+                <Fragment key={item.to}>
+                  {index > 0 && (
+                    <span className="site-header__nav-sep" aria-hidden="true" />
+                  )}
+                  <NavLink
+                    to={item.to}
+                    className={({ isActive }) =>
+                      `site-header__nav-link ${isActive ? 'site-header__nav-link--active' : ''}`
+                    }
+                  >
+                    {item.label}
+                  </NavLink>
+                </Fragment>
               ))}
             </nav>
           </div>
@@ -132,48 +141,37 @@ export default function Header() {
         </div>
       </header>
 
-      {/* Mobile Navigation Slide-Over Drawer */}
+      {/* Floating Editorial Menu Drawer (Desktop & Mobile) */}
       <div
-        className={`mobile-drawer-backdrop ${mobileMenuOpen ? 'is-open' : ''}`}
-        aria-hidden={!mobileMenuOpen}
-        onClick={() => setMobileMenuOpen(false)}
+        className={`nav-drawer-backdrop ${menuOpen ? 'is-open' : ''}`}
+        aria-hidden={!menuOpen}
+        onClick={() => setMenuOpen(false)}
       />
       <aside
-        id="mobile-navigation-drawer"
-        className={`mobile-drawer ${mobileMenuOpen ? 'is-open' : ''}`}
-        aria-label="Mobile navigation"
-        aria-hidden={!mobileMenuOpen}
+        id="site-navigation-drawer"
+        className={`nav-drawer ${menuOpen ? 'is-open' : ''}`}
+        aria-label="Site navigation menu"
+        aria-hidden={!menuOpen}
       >
-        <div className="mobile-drawer__head">
-          <Link to="/" onClick={() => setMobileMenuOpen(false)} aria-label="Agamagil Home">
-            <BrandLogo variant="drawer" />
-          </Link>
+        <div className="nav-drawer__top">
           <button
             type="button"
-            className="mobile-drawer__close"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close menu"
+            className="nav-drawer__close"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Close navigation menu"
           >
-            <X size={22} strokeWidth={1.6} aria-hidden="true" />
+            <X size={19} strokeWidth={1.7} aria-hidden="true" />
           </button>
         </div>
 
-        <nav className="mobile-drawer__nav">
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) =>
-              `mobile-drawer__link ${isActive ? 'is-active' : ''}`
-            }
-          >
-            Home
-          </NavLink>
-          {PRIMARY_NAV.map((item) => (
+        <nav className="nav-drawer__nav">
+          {DRAWER_NAV.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
+              end={item.end}
               className={({ isActive }) =>
-                `mobile-drawer__link ${isActive ? 'is-active' : ''}`
+                `nav-drawer__link ${isActive ? 'is-active' : ''}`
               }
             >
               {item.label}
@@ -181,24 +179,24 @@ export default function Header() {
           ))}
         </nav>
 
-        <div className="mobile-drawer__secondary">
-          <Link to="/wishlist" className="mobile-drawer__sublink">
-            <Heart size={17} strokeWidth={1.6} aria-hidden="true" />
-            <span>Wishlist ({wishlistCount})</span>
-          </Link>
-          <Link to="/cart" className="mobile-drawer__sublink">
-            <ShoppingBag size={17} strokeWidth={1.6} aria-hidden="true" />
-            <span>Shopping Cart ({itemCount})</span>
-          </Link>
-          <Link to="/account" className="mobile-drawer__sublink">
-            <User size={17} strokeWidth={1.6} aria-hidden="true" />
-            <span>Login / Account</span>
+        <div className="nav-drawer__divider" aria-hidden="true" />
+
+        <div className="nav-drawer__account">
+          <Link to="/account" className="nav-drawer__account-link">
+            <CircleUserRound size={20} strokeWidth={1.65} aria-hidden="true" />
+            <span>Log in / Sign up</span>
           </Link>
         </div>
 
-        <div className="mobile-drawer__foot">
-          <p className="mobile-drawer__tagline">{siteConfig.brand.taglineTamil}</p>
-          <p className="mobile-drawer__subtagline">{siteConfig.brand.taglineEnglish}</p>
+        <div className="nav-drawer__brand">
+          <Link
+            to="/"
+            className="nav-drawer__brand-link"
+            onClick={() => setMenuOpen(false)}
+            aria-label="Agamagil Home"
+          >
+            <BrandLogo variant="drawer" />
+          </Link>
         </div>
       </aside>
     </>
