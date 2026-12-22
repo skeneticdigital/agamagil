@@ -60,7 +60,7 @@ export default function HomePage() {
 
           <div className="products-grid">
             {SAMPLE_PRODUCTS.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product} showDescription={false} />
             ))}
           </div>
         </div>

@@ -23,7 +23,7 @@
   display: flex;
   align-items: center;
   justify-self: start;
-  gap: 0.7rem;
+  gap: 0.65rem;
 }
 
 .site-header__center {
@@ -46,7 +46,7 @@
   gap: 1.5rem;
 }
 
-/* Three-Line Menu Button (Visible on Desktop & Mobile — GetPured Inspired) */
+/* Bordered 3-Line Menu Box — Matches Website Main Background (#FAE7D9) */
 .site-header__menu-btn {
   display: inline-flex;
   align-items: center;
@@ -55,36 +55,33 @@
   height: 42px;
   border-radius: 10px;
   border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
+  background-color: var(--color-bg-main);
   color: var(--color-primary);
   flex-shrink: 0;
   transition:
     border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+    color var(--duration-fast) var(--ease-out);
 }
 
 .site-header__menu-btn:hover {
   border-color: var(--color-primary);
-  background-color: var(--color-bg-warm);
+  color: var(--color-accent);
 }
 
-/* Desktop Navigation Pill Bar with Subtle Pipe Dividers */
-.site-header__nav-pill {
+/* Bordered Shop Box — Matches Website Main Background (#FAE7D9) */
+.site-header__nav-box {
   display: inline-flex;
   align-items: center;
   height: 42px;
-  padding-inline: 1.15rem;
-  gap: 0.85rem;
+  padding-inline: 1.25rem;
   border-radius: 10px;
   border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
+  background-color: var(--color-bg-main);
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
 
-.site-header__nav-sep {
-  width: 1px;
-  height: 14px;
-  background-color: var(--color-border);
-  flex-shrink: 0;
+.site-header__nav-box:hover {
+  border-color: var(--color-primary);
 }
 
 .site-header__nav-link {
@@ -141,7 +138,7 @@
   color: var(--color-primary);
 }
 
-/* Floating Editorial Navigation Drawer (Desktop & Mobile) */
+/* Compact Floating Navigation Drawer — No Vertical Scroll Needed */
 .nav-drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -161,16 +158,15 @@
   position: fixed;
   top: 12px;
   left: 12px;
-  bottom: 12px;
   z-index: 150;
-  width: min(calc(100vw - 24px), 375px);
+  width: min(calc(100vw - 24px), 310px);
+  max-height: calc(100vh - 24px);
   background-color: var(--color-bg-main);
   border: 1px solid var(--color-border);
   border-radius: 14px;
-  padding: 1.35rem 1.85rem 1.75rem;
+  padding: 1rem 1.45rem 1.25rem;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
   transform: translateX(calc(-100% - 24px));
   transition: transform var(--duration-base) var(--ease-out);
 }
@@ -182,43 +178,43 @@
 .nav-drawer__top {
   display: flex;
   justify-content: flex-end;
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.25rem;
 }
 
 .nav-drawer__close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
   border: 1px solid var(--color-border);
-  background-color: var(--color-surface);
+  background-color: var(--color-bg-main);
   color: var(--color-primary);
   transition:
     border-color var(--duration-fast) var(--ease-out),
-    background-color var(--duration-fast) var(--ease-out);
+    color var(--duration-fast) var(--ease-out);
 }
 
 .nav-drawer__close:hover {
   border-color: var(--color-primary);
-  background-color: var(--color-bg-warm);
+  color: var(--color-accent);
 }
 
 .nav-drawer__nav {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.2rem;
 }
 
 .nav-drawer__link {
   font-family: var(--font-display);
-  font-size: 1.55rem;
+  font-size: 1.24rem;
   font-weight: 400;
-  line-height: 1.4;
+  line-height: 1.38;
   color: var(--color-primary);
-  padding-block: 0.2rem;
-  transition: color var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+  padding-block: 0.22rem;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .nav-drawer__link:hover,
@@ -226,40 +222,15 @@
   color: var(--color-accent);
 }
 
-.nav-drawer__divider {
-  height: 1px;
-  background-color: var(--color-border);
-  margin-block: 1.5rem 1.35rem;
-}
-
-.nav-drawer__account-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--color-primary);
-  transition: color var(--duration-fast) var(--ease-out);
-}
-
-.nav-drawer__account-link:hover {
-  color: var(--color-accent);
-}
-
 .nav-drawer__brand {
-  margin-top: auto;
-  padding-top: 2rem;
+  margin-top: 1.15rem;
+  padding-top: 0.95rem;
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .nav-drawer__brand-link {
   display: inline-flex;
-  margin-left: -14px;
-}
-
-@media (max-width: 980px) {
-  .site-header__nav-pill {
-    display: none;
-  }
+  margin-left: -12px;
 }
 
 @media (max-width: 899px) {
@@ -271,6 +242,10 @@
   .site-header__menu-btn {
     width: 38px;
     height: 38px;
+  }
+
+  .site-header__nav-box {
+    display: none;
   }
 
   .site-header__right {
@@ -286,13 +261,5 @@
   .site-header__icon-link svg {
     width: 19px;
     height: 19px;
-  }
-
-  .nav-drawer {
-    padding: 1.15rem 1.4rem 1.45rem;
-  }
-
-  .nav-drawer__link {
-    font-size: 1.38rem;
   }
 }

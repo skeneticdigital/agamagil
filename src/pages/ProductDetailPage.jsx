@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Droplet,
   FlaskConical,
   Heart,
@@ -124,20 +126,20 @@ export default function ProductDetailPage() {
 
           {/* Main Product Split Showcase (Inspired by GetPured PDP) */}
           <div className="pdp-grid">
-            {/* Left: Vertical Thumbnails + Large Editorial Product Image */}
+            {/* Left: Vertical 5-Image Thumbnails + Large Editorial Product Image */}
             <div className="pdp-gallery">
               <div className="pdp-thumbs" role="tablist" aria-label="Product gallery">
                 {product.gallery.map((imgSrc, index) => (
                   <button
-                    key={imgSrc}
+                    key={`${imgSrc}-${index}`}
                     type="button"
                     role="tab"
                     aria-selected={activeImageIndex === index}
-                    aria-label={`View image ${index + 1} of ${product.name}`}
+                    aria-label={`View image ${index + 1} of ${product.gallery.length} for ${product.name}`}
                     className={`pdp-thumb ${activeImageIndex === index ? 'is-active' : ''}`}
                     onClick={() => setActiveImageIndex(index)}
                   >
-                    <img src={imgSrc} alt="" />
+                    <img src={imgSrc} alt="" loading="lazy" />
                   </button>
                 ))}
               </div>
@@ -148,6 +150,38 @@ export default function ProductDetailPage() {
                   alt={product.imageAlt}
                   className="pdp-stage__img"
                 />
+
+                {product.gallery.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      className="pdp-stage__nav pdp-stage__nav--prev"
+                      onClick={() =>
+                        setActiveImageIndex((prev) =>
+                          prev === 0 ? product.gallery.length - 1 : prev - 1
+                        )
+                      }
+                      aria-label="Previous product image"
+                    >
+                      <ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="pdp-stage__nav pdp-stage__nav--next"
+                      onClick={() =>
+                        setActiveImageIndex((prev) =>
+                          prev === product.gallery.length - 1 ? 0 : prev + 1
+                        )
+                      }
+                      aria-label="Next product image"
+                    >
+                      <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <span className="pdp-stage__counter tabular-nums" aria-live="polite">
+                      {activeImageIndex + 1} / {product.gallery.length}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 

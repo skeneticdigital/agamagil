@@ -113,6 +113,7 @@
   align-items: center;
   gap: 0.45rem;
   margin-top: 0.55rem;
+  margin-bottom: 0.9rem;
 }
 
 .product-card__rating-text {
@@ -121,8 +122,8 @@
 }
 
 .product-card__desc {
-  margin-top: 0.7rem;
-  margin-bottom: 1.25rem;
+  margin-top: 0;
+  margin-bottom: 1.15rem;
   font-size: var(--text-sm);
   line-height: 1.58;
   color: var(--color-text-secondary);

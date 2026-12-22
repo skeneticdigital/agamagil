@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Globe, Mail, Phone } from 'lucide-react';
+import { Mail, Phone } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import './ContactPage.css';
 
@@ -87,21 +87,6 @@ export default function ContactPage() {
                     <span className="contact-info__label">Phone</span>
                     <a href={`tel:${contact.phoneHref}`} className="contact-info__value tabular-nums">
                       {contact.phone}
-                    </a>
-                  </div>
-                </li>
-
-                <li>
-                  <Globe size={18} strokeWidth={1.6} aria-hidden="true" />
-                  <div>
-                    <span className="contact-info__label">Website</span>
-                    <a
-                      href={contact.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="contact-info__value"
-                    >
-                      {contact.website}
                     </a>
                   </div>
                 </li>

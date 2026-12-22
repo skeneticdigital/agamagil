@@ -9,7 +9,7 @@ import { useReviews } from '../context/ReviewContext';
 import StarRating from './StarRating';
 import './ProductCard.css';
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, showDescription = true }) {
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { getReviewStats } = useReviews();
@@ -77,7 +77,9 @@ export default function ProductCard({ product }) {
           </span>
         </div>
 
-        <p className="product-card__desc">{product.shortDescription}</p>
+        {showDescription && (
+          <p className="product-card__desc">{product.shortDescription}</p>
+        )}
 
         <div className="product-card__footer">
           <div className="product-card__price-group">

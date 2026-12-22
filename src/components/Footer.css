@@ -63,7 +63,7 @@
 }
 
 .site-footer__link:hover {
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 /* Contact & Socials Column */
@@ -88,10 +88,15 @@
 .site-footer__contact-link svg {
   color: var(--color-accent);
   flex-shrink: 0;
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .site-footer__contact-link:hover {
-  color: var(--color-primary);
+  color: var(--color-accent);
+}
+
+.site-footer__contact-link:hover svg {
+  color: var(--color-promo);
 }
 
 .site-footer__socials-block {
@@ -163,7 +168,7 @@
 }
 
 .site-footer__legal-link:hover {
-  color: var(--color-primary);
+  color: var(--color-accent);
 }
 
 .site-footer__credit {

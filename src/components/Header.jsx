@@ -1,16 +1,10 @@
-import { Fragment, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { CircleUserRound, Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
+import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import './Header.css';
-
-const PRIMARY_NAV = [
-  { label: 'Shop', to: '/shop' },
-  { label: 'About Us', to: '/about' },
-  { label: 'Contact Us', to: '/contact' },
-];
 
 const DRAWER_NAV = [
   { label: 'Home', to: '/', end: true },
@@ -62,7 +56,7 @@ export default function Header() {
     <>
       <header className={`site-header ${isScrolled ? 'site-header--scrolled' : ''}`}>
         <div className="container site-header__inner">
-          {/* Left: Bordered 3-Line Menu Trigger + Desktop Pill Navigation */}
+          {/* Left: Bordered 3-Line Menu Trigger + Bordered Shop Box Only */}
           <div className="site-header__left">
             <button
               type="button"
@@ -75,22 +69,15 @@ export default function Header() {
               <Menu size={20} strokeWidth={1.7} aria-hidden="true" />
             </button>
 
-            <nav className="site-header__nav-pill" aria-label="Primary navigation">
-              {PRIMARY_NAV.map((item, index) => (
-                <Fragment key={item.to}>
-                  {index > 0 && (
-                    <span className="site-header__nav-sep" aria-hidden="true" />
-                  )}
-                  <NavLink
-                    to={item.to}
-                    className={({ isActive }) =>
-                      `site-header__nav-link ${isActive ? 'site-header__nav-link--active' : ''}`
-                    }
-                  >
-                    {item.label}
-                  </NavLink>
-                </Fragment>
-              ))}
+            <nav className="site-header__nav-box" aria-label="Primary navigation">
+              <NavLink
+                to="/shop"
+                className={({ isActive }) =>
+                  `site-header__nav-link ${isActive ? 'site-header__nav-link--active' : ''}`
+                }
+              >
+                Shop
+              </NavLink>
             </nav>
           </div>
 
@@ -141,7 +128,7 @@ export default function Header() {
         </div>
       </header>
 
-      {/* Floating Editorial Menu Drawer (Desktop & Mobile) */}
+      {/* Compact Floating Navigation Drawer — Fits Without Vertical Scrolling */}
       <div
         className={`nav-drawer-backdrop ${menuOpen ? 'is-open' : ''}`}
         aria-hidden={!menuOpen}
@@ -160,7 +147,7 @@ export default function Header() {
             onClick={() => setMenuOpen(false)}
             aria-label="Close navigation menu"
           >
-            <X size={19} strokeWidth={1.7} aria-hidden="true" />
+            <X size={18} strokeWidth={1.7} aria-hidden="true" />
           </button>
         </div>
 
@@ -178,15 +165,6 @@ export default function Header() {
             </NavLink>
           ))}
         </nav>
-
-        <div className="nav-drawer__divider" aria-hidden="true" />
-
-        <div className="nav-drawer__account">
-          <Link to="/account" className="nav-drawer__account-link">
-            <CircleUserRound size={20} strokeWidth={1.65} aria-hidden="true" />
-            <span>Log in / Sign up</span>
-          </Link>
-        </div>
 
         <div className="nav-drawer__brand">
           <Link

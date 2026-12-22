@@ -7,10 +7,9 @@
  * Brand Logo:
  *   /images/agamagil-logo.jpg  (Original logo — 1024x682, aspect ratio 3:2)
  *
- * Recommended replacement ratios:
- *   - Hero photograph:     4:3 or 5:4 landscape (min 1400px wide)
- *   - Product main/detail: 4:5 portrait (min 1000x1250px, consistent across products)
- *   - About craft image:   16:10 landscape (min 1400px wide)
+ * Product Galleries:
+ *   Each product supports 5 distinct gallery images (slots 1–5) displayed on
+ *   the Product Detail Page thumbnail rail and main viewer.
  */
 
 export const IMAGES = {
@@ -35,14 +34,20 @@ export const IMAGES = {
       gallery: [
         '/images/products/ghee-main.jpg',
         '/images/products/ghee-detail.jpg',
+        '/images/products/ghee-3.jpg',
+        '/images/products/ghee-4.jpg',
+        '/images/products/ghee-5.jpg',
       ],
-      alt: 'Traditional A2 Bilona Cow Ghee in a clear glass jar with brushed gold lid',
+      alt: 'Traditional Bilona Cow Ghee in a clear glass jar with brushed gold lid',
     },
     oil: {
       main: '/images/products/oil-main.jpg',
       gallery: [
         '/images/products/oil-main.jpg',
         '/images/products/oil-detail.jpg',
+        '/images/products/oil-3.jpg',
+        '/images/products/oil-4.jpg',
+        '/images/products/oil-5.jpg',
       ],
       alt: 'Wood-Pressed Gingelly Oil in a clear glass bottle with warm amber hue',
     },
@@ -51,6 +56,9 @@ export const IMAGES = {
       gallery: [
         '/images/products/turmeric-main.jpg',
         '/images/products/turmeric-detail.jpg',
+        '/images/products/turmeric-3.jpg',
+        '/images/products/turmeric-4.jpg',
+        '/images/products/turmeric-5.jpg',
       ],
       alt: 'Slow-Ground Erode Turmeric Powder in a clear glass jar with whole dried turmeric roots',
     },
