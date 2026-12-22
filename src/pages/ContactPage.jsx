@@ -111,7 +111,7 @@ export default function ContactPage() {
                   <div className="contact-channel__body">
                     <h2 className="contact-channel__title">Customer Care</h2>
                     <p className="contact-channel__text">
-                      Dedicated assistance for product queries and order support
+                      Reach our team directly for bulk enquiries, gifting, or product guidance
                     </p>
                   </div>
                 </li>
@@ -121,9 +121,9 @@ export default function ContactPage() {
                     <Clock size={19} strokeWidth={1.65} />
                   </span>
                   <div className="contact-channel__body">
-                    <h2 className="contact-channel__title">Prompt Support</h2>
+                    <h2 className="contact-channel__title">Response Time</h2>
                     <p className="contact-channel__text">
-                      We respond to every enquiry within 24 hours
+                      We reply to every message within 24 hours
                     </p>
                   </div>
                 </li>

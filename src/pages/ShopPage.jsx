@@ -1,34 +1,55 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard';
-import { SAMPLE_PRODUCTS, getDefaultVariant } from '../data/products';
+import {
+  PRODUCT_CATEGORIES,
+  SAMPLE_PRODUCTS,
+  getDefaultVariant,
+} from '../data/products';
 import { useReviews } from '../context/ReviewContext';
 import './ShopPage.css';
 
 export default function ShopPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [sortBy, setSortBy] = useState('featured');
   const { getReviewStats } = useReviews();
 
-  const sortedProducts = useMemo(() => {
-    const list = [...SAMPLE_PRODUCTS];
+  const rawCategory = searchParams.get('category') || 'All';
+  const activeCategory = PRODUCT_CATEGORIES.includes(rawCategory)
+    ? rawCategory
+    : 'All';
+
+  const handleCategoryChange = (category) => {
+    if (category === 'All') {
+      setSearchParams({});
+    } else {
+      setSearchParams({ category });
+    }
+  };
+
+  const filteredAndSortedProducts = useMemo(() => {
+    const base =
+      activeCategory === 'All'
+        ? [...SAMPLE_PRODUCTS]
+        : SAMPLE_PRODUCTS.filter((p) => p.category === activeCategory);
+
     if (sortBy === 'price-asc') {
-      return list.sort(
+      return base.sort(
         (a, b) => getDefaultVariant(a).price - getDefaultVariant(b).price
       );
     }
     if (sortBy === 'price-desc') {
-      return list.sort(
+      return base.sort(
         (a, b) => getDefaultVariant(b).price - getDefaultVariant(a).price
       );
     }
     if (sortBy === 'rating-desc') {
-      return list.sort(
-        (a, b) =>
-          getReviewStats(b.id).average - getReviewStats(a.id).average
+      return base.sort(
+        (a, b) => getReviewStats(b.id).average - getReviewStats(a.id).average
       );
     }
-    return list;
-  }, [sortBy, getReviewStats]);
+    return base;
+  }, [activeCategory, sortBy, getReviewStats]);
 
   return (
     <div className="page-enter">
@@ -37,12 +58,18 @@ export default function ShopPage() {
           <nav className="breadcrumb" aria-label="Breadcrumb">
             <Link to="/">Home</Link>
             <span className="breadcrumb-sep" aria-hidden="true">/</span>
-            <span className="breadcrumb-current">Shop</span>
+            <span className="breadcrumb-current">
+              {activeCategory === 'All' ? 'Shop' : `Shop · ${activeCategory}`}
+            </span>
           </nav>
 
           <div className="shop-header__intro">
             <span className="eyebrow">Agamagil Pantry</span>
-            <h1 className="shop-header__title">Shop All Essentials</h1>
+            <h1 className="shop-header__title">
+              {activeCategory === 'All'
+                ? 'Shop All Essentials'
+                : `${activeCategory} Collection`}
+            </h1>
             <p className="shop-header__subtitle">
               Unadulterated kitchen staples prepared in small batches with traditional
               care. Select any product to explore size options, details, and customer
@@ -55,10 +82,34 @@ export default function ShopPage() {
       <section className="section shop-catalog" aria-label="Product catalog">
         <div className="container">
           <div className="shop-toolbar">
-            <p className="shop-toolbar__count tabular-nums">
-              Showing {sortedProducts.length}{' '}
-              {sortedProducts.length === 1 ? 'product' : 'products'}
-            </p>
+            <div className="shop-toolbar__left">
+              <div className="shop-categories" role="tablist" aria-label="Filter by category">
+                {PRODUCT_CATEGORIES.map((category) => {
+                  const count =
+                    category === 'All'
+                      ? SAMPLE_PRODUCTS.length
+                      : SAMPLE_PRODUCTS.filter((p) => p.category === category).length;
+                  return (
+                    <button
+                      key={category}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeCategory === category}
+                      className={`shop-cat-pill ${activeCategory === category ? 'is-active' : ''}`}
+                      onClick={() => handleCategoryChange(category)}
+                    >
+                      <span>{category}</span>
+                      <span className="shop-cat-pill__count tabular-nums">({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <p className="shop-toolbar__count tabular-nums">
+                Showing {filteredAndSortedProducts.length}{' '}
+                {filteredAndSortedProducts.length === 1 ? 'product' : 'products'}
+              </p>
+            </div>
 
             <div className="shop-toolbar__sort">
               <label htmlFor="shop-sort-select" className="shop-toolbar__label">
@@ -79,7 +130,7 @@ export default function ShopPage() {
           </div>
 
           <div className="products-grid">
-            {sortedProducts.map((product) => (
+            {filteredAndSortedProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>

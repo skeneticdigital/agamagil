@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import Hero from '../components/Hero';
 import Marquee from '../components/Marquee';
 import ProductCard from '../components/ProductCard';
-import { SAMPLE_PRODUCTS } from '../data/products';
+import { PRODUCT_CATEGORIES, SAMPLE_PRODUCTS } from '../data/products';
 import { IMAGES } from '../config/images';
 import { siteConfig } from '../config/siteConfig';
 import './HomePage.css';
@@ -30,15 +31,22 @@ const CRAFT_STEPS = [
 ];
 
 export default function HomePage() {
+  const [selectedCategory, setSelectedCategory] = useState('All');
+
+  const visibleProducts =
+    selectedCategory === 'All'
+      ? SAMPLE_PRODUCTS.slice(0, 6)
+      : SAMPLE_PRODUCTS.filter((p) => p.category === selectedCategory);
+
   return (
     <div className="page-enter">
-      {/* 1. Hero Section (No Marquee Above) */}
+      {/* 1. Full-Bleed Editorial Hero Banner (No Marquee Above) */}
       <Hero />
 
       {/* 2. Marquee Immediately Below Hero */}
       <Marquee />
 
-      {/* 3. Featured Products — Exactly Three Sample Products */}
+      {/* 3. Pantry Collection Showcase With Clean Category Tabs */}
       <section className="section home-products" aria-labelledby="home-products-heading">
         <div className="container">
           <div className="section-header">
@@ -48,21 +56,45 @@ export default function HomePage() {
                 Everyday essentials, kept pure
               </h2>
               <p className="section-subtitle">
-                Three foundational kitchen staples prepared in small batches for honest
-                aroma, nourishment, and authentic taste.
+                Small-batch bilona ghee, wood-pressed oils, and slow-ground heritage
+                spices crafted for daily family kitchens.
               </p>
             </div>
             <Link to="/shop" className="text-link">
-              <span>View All Products</span>
+              <span>View All {SAMPLE_PRODUCTS.length} Products</span>
               <ArrowRight size={15} strokeWidth={1.7} aria-hidden="true" />
             </Link>
           </div>
 
+          <div className="home-category-bar" role="tablist" aria-label="Filter homepage collection">
+            {PRODUCT_CATEGORIES.map((category) => (
+              <button
+                key={category}
+                type="button"
+                role="tab"
+                aria-selected={selectedCategory === category}
+                className={`home-category-tab ${selectedCategory === category ? 'is-active' : ''}`}
+                onClick={() => setSelectedCategory(category)}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
+
           <div className="products-grid">
-            {SAMPLE_PRODUCTS.map((product) => (
+            {visibleProducts.map((product) => (
               <ProductCard key={product.id} product={product} showDescription={false} />
             ))}
           </div>
+
+          {selectedCategory === 'All' && SAMPLE_PRODUCTS.length > 6 && (
+            <div className="home-products__more">
+              <Link to="/shop" className="btn btn-secondary">
+                <span>Browse All {SAMPLE_PRODUCTS.length} Essentials</span>
+                <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
+              </Link>
+            </div>
+          )}
         </div>
       </section>
 

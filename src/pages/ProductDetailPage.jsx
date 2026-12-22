@@ -88,7 +88,7 @@ export default function ProductDetailPage() {
     product.variants[0];
   const saved = isInWishlist(product.id);
   const stats = getReviewStats(product.id);
-  const relatedProducts = SAMPLE_PRODUCTS.filter((p) => p.id !== product.id);
+  const relatedProducts = SAMPLE_PRODUCTS.filter((p) => p.id !== product.id).slice(0, 3);
 
   const handleAddToCart = () => {
     addToCart(product, activeVariant, quantity, { openDrawer: true });

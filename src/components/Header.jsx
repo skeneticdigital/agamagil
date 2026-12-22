@@ -9,9 +9,9 @@ import './Header.css';
 const DRAWER_NAV = [
   { label: 'Home', to: '/', end: true },
   { label: 'Shop', to: '/shop' },
-  { label: 'Ghee', to: '/product/traditional-bilona-cow-ghee' },
-  { label: 'Oils', to: '/product/wood-pressed-gingelly-oil' },
-  { label: 'Spices', to: '/product/slow-ground-erode-turmeric' },
+  { label: 'Ghee', to: '/shop?category=Ghee' },
+  { label: 'Oils', to: '/shop?category=Oils' },
+  { label: 'Spices', to: '/shop?category=Spices' },
   { label: 'Education', to: '/education' },
   { label: 'About Us', to: '/about' },
   { label: 'Contact Us', to: '/contact' },

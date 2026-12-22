@@ -40,7 +40,7 @@ const CRAFT_CHAPTERS = [
     tabLabel: 'Wood-Pressed Oils',
     eyebrow: 'Method 02 · Cold Chekku Extraction',
     title: 'What happens when seeds are pressed without heat',
-    image: IMAGES.products.oil.gallery[2],
+    image: IMAGES.products.gingellyOil.gallery[2],
     imageAlt: 'Golden cold-pressed oil poured gently into a stoneware dish',
     caption: 'Unrefined wood-pressed oil retains its natural colour, aroma, and quiet richness.',
     summary:
