@@ -15,6 +15,7 @@ import CartPage from './pages/CartPage';
 import WishlistPage from './pages/WishlistPage';
 import AccountPage from './pages/AccountPage';
 import AboutPage from './pages/AboutPage';
+import EducationPage from './pages/EducationPage';
 import ContactPage from './pages/ContactPage';
 import FaqPage from './pages/FaqPage';
 import PolicyPage from './pages/PolicyPage';
@@ -38,6 +39,7 @@ export default function App() {
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/login" element={<AccountPage />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/education" element={<EducationPage />} />
                 <Route path="/contact" element={<ContactPage />} />
                 <Route path="/faqs" element={<FaqPage />} />
                 <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />

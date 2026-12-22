@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, Phone } from 'lucide-react';
+import { ArrowRight, Clock, Mail, MessageSquare, Phone } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import './ContactPage.css';
 
@@ -52,55 +52,90 @@ export default function ContactPage() {
             <span className="breadcrumb-current">Contact Us</span>
           </nav>
 
-          <div className="contact-page__intro">
-            <span className="eyebrow">Get in Touch</span>
-            <h1 className="contact-page__title">Contact Us</h1>
-            <p className="contact-page__subtitle">
-              Have a question about our products, orders, or support? Reach out directly
-              by phone or email, or send us a message using the form below.
-            </p>
-          </div>
+          <div className="contact-split">
+            {/* Left Column — Dribbble-Inspired Editorial Contact Info */}
+            <div className="contact-left">
+              <span className="contact-badge">
+                <span className="contact-badge__dot" aria-hidden="true" />
+                <span>Contact</span>
+              </span>
 
-          <div className="contact-grid">
-            {/* Left: Verified Contact Details */}
-            <div className="contact-info">
-              <h2 className="contact-info__heading">Direct Support</h2>
-              <p className="contact-info__intro">
-                Connect with the {siteConfig.brand.legalName} team for order enquiries,
-                product questions, or customer support.
+              <h1 className="contact-title">
+                Let&apos;s talk about
+                <br />
+                your kitchen
+              </h1>
+
+              <p className="contact-lead">
+                Have questions about our products, orders, or sourcing? Send us a
+                message — our team will get back to you promptly.
               </p>
 
-              <ul className="contact-info__list">
-                <li>
-                  <Mail size={18} strokeWidth={1.6} aria-hidden="true" />
-                  <div>
-                    <span className="contact-info__label">Email</span>
-                    <a href={`mailto:${contact.email}`} className="contact-info__value">
+              <div className="contact-divider" aria-hidden="true" />
+
+              <ul className="contact-channels">
+                <li className="contact-channel">
+                  <span className="contact-channel__icon" aria-hidden="true">
+                    <Mail size={19} strokeWidth={1.65} />
+                  </span>
+                  <div className="contact-channel__body">
+                    <h2 className="contact-channel__title">Email us</h2>
+                    <a
+                      href={`mailto:${contact.email}`}
+                      className="contact-channel__link"
+                    >
                       {contact.email}
                     </a>
                   </div>
                 </li>
 
-                <li>
-                  <Phone size={18} strokeWidth={1.6} aria-hidden="true" />
-                  <div>
-                    <span className="contact-info__label">Phone</span>
-                    <a href={`tel:${contact.phoneHref}`} className="contact-info__value tabular-nums">
+                <li className="contact-channel">
+                  <span className="contact-channel__icon" aria-hidden="true">
+                    <Phone size={19} strokeWidth={1.65} />
+                  </span>
+                  <div className="contact-channel__body">
+                    <h2 className="contact-channel__title">Call us</h2>
+                    <a
+                      href={`tel:${contact.phoneHref}`}
+                      className="contact-channel__link tabular-nums"
+                    >
                       {contact.phone}
                     </a>
+                  </div>
+                </li>
+
+                <li className="contact-channel">
+                  <span className="contact-channel__icon" aria-hidden="true">
+                    <MessageSquare size={19} strokeWidth={1.65} />
+                  </span>
+                  <div className="contact-channel__body">
+                    <h2 className="contact-channel__title">Customer Care</h2>
+                    <p className="contact-channel__text">
+                      Dedicated assistance for product queries and order support
+                    </p>
+                  </div>
+                </li>
+
+                <li className="contact-channel">
+                  <span className="contact-channel__icon" aria-hidden="true">
+                    <Clock size={19} strokeWidth={1.65} />
+                  </span>
+                  <div className="contact-channel__body">
+                    <h2 className="contact-channel__title">Prompt Support</h2>
+                    <p className="contact-channel__text">
+                      We respond to every enquiry within 24 hours
+                    </p>
                   </div>
                 </li>
               </ul>
             </div>
 
-            {/* Right: Contact Form */}
-            <div className="contact-form-panel">
-              <h2 className="contact-form-panel__title">Send a Message</h2>
-
+            {/* Right Column — Clean Elevated Form Card */}
+            <div className="contact-card">
               <form className="contact-form" onSubmit={handleSubmit} noValidate>
                 <div className="form-field">
-                  <label htmlFor="contact-name" className="form-label">
-                    Name <span className="form-required">*</span>
+                  <label htmlFor="contact-name" className="contact-form__label">
+                    Name
                   </label>
                   <input
                     id="contact-name"
@@ -113,47 +148,45 @@ export default function ContactPage() {
                   />
                 </div>
 
-                <div className="contact-form__row">
-                  <div className="form-field">
-                    <label htmlFor="contact-email" className="form-label">
-                      Email <span className="form-required">*</span>
-                    </label>
-                    <input
-                      id="contact-email"
-                      type="email"
-                      className="form-input contact-form__input"
-                      value={form.email}
-                      onChange={handleChange('email')}
-                      placeholder="you@example.com"
-                      required
-                    />
-                  </div>
-
-                  <div className="form-field">
-                    <label htmlFor="contact-phone" className="form-label">
-                      Phone Number
-                    </label>
-                    <input
-                      id="contact-phone"
-                      type="tel"
-                      className="form-input contact-form__input"
-                      value={form.phone}
-                      onChange={handleChange('phone')}
-                      placeholder="Your phone number"
-                    />
-                  </div>
+                <div className="form-field">
+                  <label htmlFor="contact-email" className="contact-form__label">
+                    Email address
+                  </label>
+                  <input
+                    id="contact-email"
+                    type="email"
+                    className="form-input contact-form__input"
+                    value={form.email}
+                    onChange={handleChange('email')}
+                    placeholder="you@example.com"
+                    required
+                  />
                 </div>
 
                 <div className="form-field">
-                  <label htmlFor="contact-message" className="form-label">
-                    Message <span className="form-required">*</span>
+                  <label htmlFor="contact-phone" className="contact-form__label">
+                    Phone number <span className="contact-form__optional">(optional)</span>
+                  </label>
+                  <input
+                    id="contact-phone"
+                    type="tel"
+                    className="form-input contact-form__input"
+                    value={form.phone}
+                    onChange={handleChange('phone')}
+                    placeholder="Your phone number"
+                  />
+                </div>
+
+                <div className="form-field">
+                  <label htmlFor="contact-message" className="contact-form__label">
+                    Message
                   </label>
                   <textarea
                     id="contact-message"
-                    className="form-textarea contact-form__input"
+                    className="form-textarea contact-form__input contact-form__textarea"
                     value={form.message}
                     onChange={handleChange('message')}
-                    placeholder="How can we help you?"
+                    placeholder="How can we help?"
                     required
                   />
                 </div>
@@ -166,16 +199,15 @@ export default function ContactPage() {
 
                 {submitted && (
                   <p className="form-notice" role="status">
-                    Thank you for your message. For immediate assistance, you may also
-                    email us directly at {contact.email} or call {contact.phone}.
+                    Thank you for reaching out. For immediate assistance, you can also
+                    email us at {contact.email} or call {contact.phone}.
                   </p>
                 )}
 
-                <div>
-                  <button type="submit" className="btn btn-primary">
-                    Submit Message
-                  </button>
-                </div>
+                <button type="submit" className="btn btn-primary btn-full contact-form__submit">
+                  <span>Send message</span>
+                  <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
+                </button>
               </form>
             </div>
           </div>

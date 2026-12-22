@@ -12,6 +12,7 @@ const DRAWER_NAV = [
   { label: 'Ghee', to: '/product/traditional-bilona-cow-ghee' },
   { label: 'Oils', to: '/product/wood-pressed-gingelly-oil' },
   { label: 'Spices', to: '/product/slow-ground-erode-turmeric' },
+  { label: 'Education', to: '/education' },
   { label: 'About Us', to: '/about' },
   { label: 'Contact Us', to: '/contact' },
 ];

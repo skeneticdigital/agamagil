@@ -7,6 +7,7 @@ import './Footer.css';
 const QUICK_LINKS = [
   { label: 'Home', to: '/' },
   { label: 'Shop', to: '/shop' },
+  { label: 'Education', to: '/education' },
   { label: 'About Us', to: '/about' },
   { label: 'Contact Us', to: '/contact' },
 ];
