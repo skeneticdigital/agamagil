@@ -1,0 +1,67 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { CartProvider } from './context/CartContext';
+import { WishlistProvider } from './context/WishlistContext';
+import { ReviewProvider } from './context/ReviewContext';
+import ScrollToTop from './components/ScrollToTop';
+import Header from './components/Header';
+import Footer from './components/Footer';
+import CartDrawer from './components/CartDrawer';
+import WhatsAppButton from './components/WhatsAppButton';
+
+import HomePage from './pages/HomePage';
+import ShopPage from './pages/ShopPage';
+import ProductDetailPage from './pages/ProductDetailPage';
+import CartPage from './pages/CartPage';
+import WishlistPage from './pages/WishlistPage';
+import AccountPage from './pages/AccountPage';
+import AboutPage from './pages/AboutPage';
+import ContactPage from './pages/ContactPage';
+import FaqPage from './pages/FaqPage';
+import PolicyPage from './pages/PolicyPage';
+import NotFoundPage from './pages/NotFoundPage';
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <CartProvider>
+        <WishlistProvider>
+          <ReviewProvider>
+            <ScrollToTop />
+            <Header />
+            <main id="main-content">
+              <Routes>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/shop" element={<ShopPage />} />
+                <Route path="/product/:slug" element={<ProductDetailPage />} />
+                <Route path="/cart" element={<CartPage />} />
+                <Route path="/wishlist" element={<WishlistPage />} />
+                <Route path="/account" element={<AccountPage />} />
+                <Route path="/login" element={<AccountPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/contact" element={<ContactPage />} />
+                <Route path="/faqs" element={<FaqPage />} />
+                <Route path="/privacy-policy" element={<PolicyPage type="privacy" />} />
+                <Route
+                  path="/terms-and-conditions"
+                  element={<PolicyPage type="terms" />}
+                />
+                <Route
+                  path="/shipping-policy"
+                  element={<PolicyPage type="shipping" />}
+                />
+                <Route
+                  path="/return-refund-policy"
+                  element={<PolicyPage type="returns" />}
+                />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </main>
+            <Footer />
+            <CartDrawer />
+            <WhatsAppButton />
+          </ReviewProvider>
+        </WishlistProvider>
+      </CartProvider>
+    </BrowserRouter>
+  );
+}

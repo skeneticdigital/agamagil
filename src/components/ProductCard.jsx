@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Check, Heart, ShoppingBag } from 'lucide-react';
+import { formatPrice } from '../config/siteConfig';
+import { getDefaultVariant } from '../data/products';
+import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
+import { useReviews } from '../context/ReviewContext';
+import StarRating from './StarRating';
+import './ProductCard.css';
+
+export default function ProductCard({ product }) {
+  const { addToCart } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
+  const { getReviewStats } = useReviews();
+  const [justAdded, setJustAdded] = useState(false);
+
+  const defaultVariant = getDefaultVariant(product);
+  const saved = isInWishlist(product.id);
+  const stats = getReviewStats(product.id);
+
+  const handleAddToCart = () => {
+    addToCart(product, defaultVariant, 1, { openDrawer: true });
+    setJustAdded(true);
+    window.setTimeout(() => setJustAdded(false), 1600);
+  };
+
+  return (
+    <article className="product-card">
+      <div className="product-card__media">
+        <Link
+          to={`/product/${product.slug}`}
+          className="product-card__image-link"
+          aria-label={`View ${product.name}`}
+        >
+          <img
+            src={product.image}
+            alt={product.imageAlt}
+            className="product-card__image"
+            loading="lazy"
+          />
+        </Link>
+
+        <button
+          type="button"
+          className={`product-card__wishlist ${saved ? 'is-saved' : ''}`}
+          onClick={() => toggleWishlist(product.id)}
+          aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          aria-pressed={saved}
+        >
+          <Heart
+            size={18}
+            strokeWidth={1.6}
+            fill={saved ? 'currentColor' : 'none'}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+
+      <div className="product-card__body">
+        <div className="product-card__meta">
+          <span className="product-card__category">{product.category}</span>
+          <span className="product-card__sep" aria-hidden="true">·</span>
+          <span className="product-card__weight">{defaultVariant.label}</span>
+        </div>
+
+        <h3 className="product-card__title">
+          <Link to={`/product/${product.slug}`}>{product.name}</Link>
+        </h3>
+
+        <div className="product-card__rating">
+          <StarRating value={stats.average} size={14} />
+          <span className="product-card__rating-text tabular-nums">
+            {stats.count > 0
+              ? `${stats.average.toFixed(1)} (${stats.count})`
+              : 'No reviews yet'}
+          </span>
+        </div>
+
+        <p className="product-card__desc">{product.shortDescription}</p>
+
+        <div className="product-card__footer">
+          <div className="product-card__price-group">
+            <span className="product-card__price tabular-nums">
+              {formatPrice(defaultVariant.price)}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className={`btn btn-primary product-card__cta ${justAdded ? 'is-added' : ''}`}
+            onClick={handleAddToCart}
+          >
+            {justAdded ? (
+              <>
+                <Check size={15} strokeWidth={1.9} aria-hidden="true" />
+                <span>Added</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag size={15} strokeWidth={1.7} aria-hidden="true" />
+                <span>Add to Cart</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}

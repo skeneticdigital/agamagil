@@ -1,0 +1,198 @@
+.support-page {
+  padding-top: clamp(2rem, 4vw, 3.25rem);
+}
+
+.support-page__title {
+  margin-top: 0.45rem;
+  font-size: clamp(1.9rem, 3.2vw, 2.55rem);
+}
+
+.support-page__lead {
+  margin-top: 0.85rem;
+  font-size: var(--text-base);
+  line-height: 1.68;
+  max-width: 60ch;
+}
+
+.policy-updated {
+  margin-top: 0.65rem;
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+/* FAQ Accordion */
+.faq-list {
+  margin-top: 2.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.faq-item {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.faq-item__trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 1.15rem;
+  font-family: var(--font-serif-support);
+  font-size: 1.05rem;
+  color: var(--color-primary);
+  text-align: left;
+}
+
+.faq-item__trigger svg {
+  color: var(--color-accent);
+  flex-shrink: 0;
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.faq-item__trigger svg.is-open {
+  transform: rotate(180deg);
+}
+
+.faq-item__answer {
+  padding-bottom: 1.25rem;
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  max-width: 66ch;
+}
+
+/* Policy Card */
+.policy-card {
+  margin-top: 2rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: clamp(1.5rem, 3.8vw, 2.75rem);
+}
+
+.policy-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border-subtle);
+  font-size: var(--text-base);
+  line-height: 1.72;
+}
+
+.policy-sections {
+  margin-top: 1.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.85rem;
+}
+
+.policy-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-size: var(--text-sm);
+  line-height: 1.72;
+}
+
+.policy-section__heading {
+  font-family: var(--font-serif-support);
+  font-size: 1.12rem;
+  color: var(--color-primary);
+  margin-bottom: 0.1rem;
+}
+
+.policy-list,
+.policy-ordered-list {
+  margin: 0.15rem 0 0.25rem;
+  padding-left: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+  color: var(--color-text-secondary);
+}
+
+.policy-list li::marker,
+.policy-ordered-list li::marker {
+  color: var(--color-accent);
+}
+
+.policy-inline-link {
+  color: var(--color-primary);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 1px;
+  transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+}
+
+.policy-inline-link:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.policy-contact-box {
+  margin: 0.35rem 0;
+  padding: 1.05rem 1.25rem;
+  background-color: var(--color-bg-main);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
+  display: grid;
+  gap: 0.55rem;
+}
+
+.policy-contact-box > div {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.policy-contact-box dt {
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+.policy-contact-box dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+}
+
+.policy-contact-box a {
+  color: var(--color-primary);
+  border-bottom: 1px solid var(--color-border);
+  padding-bottom: 1px;
+}
+
+.policy-contact-box a:hover {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.policy-closing-note {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border-subtle);
+  color: var(--color-primary);
+  font-family: var(--font-serif-support);
+  font-style: italic;
+}
+
+.support-page__cta {
+  margin-top: 2.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (max-width: 520px) {
+  .policy-contact-box > div {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}

@@ -1,0 +1,120 @@
+.wishlist-page {
+  padding-top: clamp(2rem, 4vw, 3.25rem);
+}
+
+.wishlist-page__header {
+  margin-bottom: 2.25rem;
+}
+
+.wishlist-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.35rem, 2.5vw, 2rem);
+}
+
+.wishlist-card {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.wishlist-card__media {
+  display: block;
+  aspect-ratio: 3 / 4;
+  background-color: var(--color-bg-warm);
+  border-bottom: 1px solid var(--color-border-subtle);
+  overflow: hidden;
+}
+
+.wishlist-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--duration-slow) var(--ease-out);
+}
+
+.wishlist-card:hover .wishlist-card__media img {
+  transform: scale(1.03);
+}
+
+.wishlist-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.25rem 1.35rem 1.4rem;
+}
+
+.wishlist-card__meta {
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+  font-weight: 500;
+}
+
+.wishlist-card__title {
+  margin-top: 0.4rem;
+  font-size: 1.2rem;
+}
+
+.wishlist-card__title a:hover {
+  color: var(--color-accent);
+}
+
+.wishlist-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.wishlist-card__price {
+  margin-top: 0.85rem;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.wishlist-card__actions {
+  margin-top: auto;
+  padding-top: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.wishlist-card__add {
+  width: 100%;
+}
+
+.wishlist-card__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  padding-block: 0.35rem;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.wishlist-card__remove:hover {
+  color: var(--color-primary);
+}
+
+@media (max-width: 960px) {
+  .wishlist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .wishlist-grid {
+    grid-template-columns: 1fr;
+  }
+}
