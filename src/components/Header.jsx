@@ -92,7 +92,7 @@ export default function Header() {
           {/* Center: Exact Horizontally Centered Brand Logo */}
           <div className="site-header__center">
             <Link to="/" className="site-header__logo-link" aria-label="Agamagil Home">
-              <BrandLogo variant="header" />
+              <BrandLogo variant="header" transparent={isTransparent} />
             </Link>
           </div>
 

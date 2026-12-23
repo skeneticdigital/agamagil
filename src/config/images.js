@@ -14,6 +14,7 @@
 export const IMAGES = {
   brand: {
     logoPrimary: '/images/agamagil-logo.jpg',
+    logoTransparent: '/images/agamagil-logo-transparent.png',
     logoAlt: 'Agamagil — இயற்கையின் உண்மை சுவை',
   },
 

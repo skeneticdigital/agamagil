@@ -37,9 +37,8 @@
 }
 
 .site-header--overlay .site-header__logo-link {
-  background-color: rgba(250, 231, 217, 0.92);
-  border-radius: 10px;
-  padding: 2px 10px;
+  background-color: transparent;
+  padding: 0;
 }
 
 .site-header--overlay .site-header__count {
