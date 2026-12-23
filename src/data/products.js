@@ -1,4 +1,4 @@
-import { IMAGES } from '../config/images';
+import { IMAGES } from '../config/images.js';
 
 /**
  * Official Agamagil Product Catalogue

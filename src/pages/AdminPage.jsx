@@ -1,0 +1,1472 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  FileText,
+  FolderTree,
+  HelpCircle,
+  LayoutDashboard,
+  Lock,
+  LogOut,
+  Menu,
+  MessageSquareQuote,
+  Package,
+  Pencil,
+  Plus,
+  Printer,
+  RotateCcw,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import { formatPrice, siteConfig } from '../config/siteConfig';
+import { IMAGES } from '../config/images';
+import './AdminPage.css';
+
+const ADMIN_USER = 'agamagil@2026';
+const ADMIN_PASS = 'Agamagil#2026';
+const AUTH_KEY = 'agamagil_admin_auth_v1';
+
+function slugify(text) {
+  return String(text || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function createEmptyProduct(defaultCategory) {
+  return {
+    id: '',
+    name: '',
+    tamilName: '',
+    category: defaultCategory || 'Oils & Ghee',
+    image: '/images/products/groundnut-oil-1.jpg',
+    shelfLife: '9 months from packaging',
+    storage: 'Store in a cool, dry place away from direct sunlight.',
+    variants: [
+      { id: `var-${Date.now()}-1`, label: '100 g', price: 245, unitNote: '₹245.00 per 100 g' },
+    ],
+  };
+}
+
+export default function AdminPage() {
+  const {
+    products,
+    trashedProducts,
+    invoices,
+    mediaLibrary,
+    categories,
+    reviews,
+    faqs,
+    addProduct,
+    addProductsBulk,
+    updateProduct,
+    deleteProduct,
+    restoreProduct,
+    permanentlyDeleteProduct,
+    emptyTrash,
+    deleteInvoice,
+    addMediaImages,
+    deleteMediaImage,
+    addCategory,
+    updateCategory,
+    deleteCategory,
+    addReview,
+    updateReview,
+    deleteReview,
+    addFaq,
+    updateFaq,
+    deleteFaq,
+    resetStore,
+  } = useStore();
+
+  const [isAuthed, setIsAuthed] = useState(() => {
+    try {
+      return sessionStorage.getItem(AUTH_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [loginUser, setLoginUser] = useState('');
+  const [loginPass, setLoginPass] = useState('');
+  const [showAdminPass, setShowAdminPass] = useState(false);
+  const [loginError, setLoginError] = useState('');
+  const [selectedInvoice, setSelectedInvoice] = useState(null);
+
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [toast, setToast] = useState('');
+
+  const [prodSearch, setProdSearch] = useState('');
+  const [prodCatFilter, setProdCatFilter] = useState('All');
+  const [editingProduct, setEditingProduct] = useState(null);
+  const [isNewProduct, setIsNewProduct] = useState(false);
+
+  const [bulkPreview, setBulkPreview] = useState([]);
+  const [bulkError, setBulkError] = useState('');
+
+  const [catForm, setCatForm] = useState({ id: '', name: '', tamil: '', description: '' });
+  const [editingCatId, setEditingCatId] = useState(null);
+
+  const [revForm, setRevForm] = useState({ id: '', author: '', product: '', rating: 5, quote: '' });
+  const [editingRevId, setEditingRevId] = useState(null);
+
+  const [faqForm, setFaqForm] = useState({ id: '', q: '', a: '' });
+  const [editingFaqId, setEditingFaqId] = useState(null);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 3200);
+  };
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    if (loginUser.trim() === ADMIN_USER && loginPass === ADMIN_PASS) {
+      setIsAuthed(true);
+      setLoginError('');
+      try {
+        sessionStorage.setItem(AUTH_KEY, 'true');
+      } catch {
+        // ignore
+      }
+    } else {
+      setLoginError('Invalid username or password. Please check your credentials.');
+    }
+  };
+
+  const handleLogout = () => {
+    setIsAuthed(false);
+    try {
+      sessionStorage.removeItem(AUTH_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const filteredProducts = useMemo(() => {
+    const q = prodSearch.toLowerCase().trim();
+    return products.filter((p) => {
+      const catOk = prodCatFilter === 'All' || p.category === prodCatFilter;
+      const searchOk =
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        (p.tamilName || '').toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q);
+      return catOk && searchOk;
+    });
+  }, [products, prodSearch, prodCatFilter]);
+
+  const openAddProduct = () => {
+    setEditingProduct(createEmptyProduct(categories[0]?.name));
+    setIsNewProduct(true);
+  };
+
+  const openEditProduct = (product) => {
+    setEditingProduct({
+      ...product,
+      variants: (product.variants || []).map((v) => ({ ...v })),
+    });
+    setIsNewProduct(false);
+  };
+
+  const handleVariantChange = (idx, field, value) => {
+    setEditingProduct((prev) => {
+      const nextVariants = prev.variants.map((v, i) => {
+        if (i !== idx) return v;
+        if (field === 'price') {
+          return { ...v, price: Number(value) || 0 };
+        }
+        return { ...v, [field]: value };
+      });
+      return { ...prev, variants: nextVariants };
+    });
+  };
+
+  const handleAddVariantRow = () => {
+    setEditingProduct((prev) => ({
+      ...prev,
+      variants: [
+        ...prev.variants,
+        { id: `var-${Date.now()}`, label: '', price: 0, unitNote: '' },
+      ],
+    }));
+  };
+
+  const handleRemoveVariantRow = (idx) => {
+    setEditingProduct((prev) => ({
+      ...prev,
+      variants: prev.variants.length > 1 ? prev.variants.filter((_, i) => i !== idx) : prev.variants,
+    }));
+  };
+
+  const handleSaveProduct = (e) => {
+    e.preventDefault();
+    if (!editingProduct.name.trim()) return;
+
+    const cleanVariants = editingProduct.variants
+      .filter((v) => v.label.trim())
+      .map((v, i) => ({
+        id: v.id || `var-${Date.now()}-${i}`,
+        label: v.label.trim(),
+        price: Number(v.price) || 0,
+        unitNote: v.unitNote?.trim() || `${formatPrice(Number(v.price) || 0)} per ${v.label.trim()}`,
+      }));
+
+    if (cleanVariants.length === 0) return;
+
+    const slug = editingProduct.slug || slugify(editingProduct.name);
+    const imgUrl = editingProduct.image?.trim() || '/images/products/groundnut-oil-1.jpg';
+
+    const payload = {
+      ...editingProduct,
+      id: editingProduct.id || `prod-${Date.now()}`,
+      slug,
+      name: editingProduct.name.trim(),
+      tamilName: editingProduct.tamilName?.trim() || '',
+      image: imgUrl,
+      gallery: editingProduct.gallery?.length
+        ? [imgUrl, ...editingProduct.gallery.slice(1)]
+        : [imgUrl, imgUrl, imgUrl, imgUrl, imgUrl],
+      imageAlt: `${editingProduct.name.trim()} — Agamagil ${editingProduct.category}`,
+      variants: cleanVariants,
+      rating: editingProduct.rating || 5,
+      reviewCount: editingProduct.reviewCount || 1,
+    };
+
+    if (isNewProduct) {
+      addProduct(payload);
+      showToast(`Added "${payload.name}" to storefront.`);
+    } else {
+      updateProduct(payload.id, payload);
+      showToast(`Updated "${payload.name}" successfully.`);
+    }
+    setEditingProduct(null);
+  };
+
+  const handleDownloadTemplate = () => {
+    const csv = [
+      'name,tamilName,category,weight1,price1,weight2,price2,image',
+      'Black Sesame Oil,கருப்பு நல்லெண்ணெய்,Oils & Ghee,500 ml,380,1 L,740,/images/products/sesame-oil-1.jpg',
+      'Wild Honey,காட்டுத் தேன்,Oils & Ghee,250 g,320,500 g,610,/images/products/kangeyam-ghee-1.jpg',
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'agamagil-products-template.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleBulkFile = (e) => {
+    setBulkError('');
+    setBulkPreview([]);
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const text = String(ev.target?.result || '').trim();
+        if (file.name.endsWith('.json')) {
+          const arr = JSON.parse(text);
+          if (!Array.isArray(arr)) throw new Error('JSON must be an array of products.');
+          setBulkPreview(arr);
+          return;
+        }
+        const lines = text.split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) throw new Error('CSV must include a header row and at least 1 product.');
+        const parsed = lines.slice(1).map((line, i) => {
+          const cols = line.split(',').map((c) => c.trim());
+          const [name, tamilName, category, w1, p1, w2, p2, image] = cols;
+          const variants = [];
+          if (w1) variants.push({ id: `bv-${Date.now()}-${i}-1`, label: w1, price: Number(p1) || 0, unitNote: `${formatPrice(Number(p1) || 0)} per ${w1}` });
+          if (w2) variants.push({ id: `bv-${Date.now()}-${i}-2`, label: w2, price: Number(p2) || 0, unitNote: `${formatPrice(Number(p2) || 0)} per ${w2}` });
+          const img = image || '/images/products/groundnut-oil-1.jpg';
+          return {
+            id: `bulk-${Date.now()}-${i}`,
+            slug: `${slugify(name)}-${Date.now()}-${i}`,
+            name: name || `Product ${i + 1}`,
+            tamilName: tamilName || '',
+            category: category || 'Oils & Ghee',
+            image: img,
+            gallery: [img, img, img, img, img],
+            imageAlt: `${name} — Agamagil`,
+            variants: variants.length ? variants : [{ id: `bv-${i}`, label: '250 g', price: 200, unitNote: '₹200.00 per 250 g' }],
+            rating: 5,
+            reviewCount: 1,
+          };
+        });
+        setBulkPreview(parsed);
+      } catch (err) {
+        setBulkError(err.message || 'Could not parse file. Please use the CSV template.');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleConfirmBulk = () => {
+    if (bulkPreview.length === 0) return;
+    addProductsBulk(bulkPreview);
+    showToast(`Imported ${bulkPreview.length} products into live store.`);
+    setBulkPreview([]);
+  };
+
+  const handleBulkImagesUpload = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    Promise.all(
+      files.map(
+        (file, idx) =>
+          new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => {
+              resolve({
+                id: `media-${Date.now()}-${idx}`,
+                name: file.name.replace(/\.[^.]+$/, ''),
+                url: String(reader.result || ''),
+              });
+            };
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((uploaded) => {
+      addMediaImages(uploaded);
+      showToast(`Uploaded ${uploaded.length} product image(s) to Media Library.`);
+      e.target.value = '';
+    });
+  };
+
+  const handleSaveCategory = (e) => {
+    e.preventDefault();
+    if (!catForm.name.trim()) return;
+    if (editingCatId) {
+      updateCategory(editingCatId, {
+        name: catForm.name.trim(),
+        tamil: catForm.tamil.trim(),
+        description: catForm.description.trim(),
+      });
+      showToast('Category updated.');
+    } else {
+      addCategory({
+        id: slugify(catForm.name) || `cat-${Date.now()}`,
+        name: catForm.name.trim(),
+        tamil: catForm.tamil.trim(),
+        description: catForm.description.trim(),
+      });
+      showToast('Category added.');
+    }
+    setCatForm({ id: '', name: '', tamil: '', description: '' });
+    setEditingCatId(null);
+  };
+
+  const handleSaveReview = (e) => {
+    e.preventDefault();
+    if (!revForm.author.trim() || !revForm.quote.trim()) return;
+    if (editingRevId) {
+      updateReview(editingRevId, {
+        author: revForm.author.trim(),
+        product: revForm.product.trim(),
+        rating: Number(revForm.rating) || 5,
+        quote: revForm.quote.trim(),
+      });
+      showToast('Review updated.');
+    } else {
+      addReview({
+        id: `rev-${Date.now()}`,
+        author: revForm.author.trim(),
+        product: revForm.product.trim() || 'Agamagil',
+        rating: Number(revForm.rating) || 5,
+        quote: revForm.quote.trim(),
+      });
+      showToast('Review added.');
+    }
+    setRevForm({ id: '', author: '', product: '', rating: 5, quote: '' });
+    setEditingRevId(null);
+  };
+
+  const handleSaveFaq = (e) => {
+    e.preventDefault();
+    if (!faqForm.q.trim() || !faqForm.a.trim()) return;
+    if (editingFaqId) {
+      updateFaq(editingFaqId, { q: faqForm.q.trim(), a: faqForm.a.trim() });
+      showToast('FAQ updated.');
+    } else {
+      addFaq({ id: `faq-${Date.now()}`, q: faqForm.q.trim(), a: faqForm.a.trim() });
+      showToast('FAQ added.');
+    }
+    setFaqForm({ id: '', q: '', a: '' });
+    setEditingFaqId(null);
+  };
+
+  if (!isAuthed) {
+    return (
+      <div className="admin-login-page">
+        <div className="admin-login-card">
+          <img
+            src={IMAGES.brand.logoTransparent}
+            alt="Agamagil"
+            className="admin-login-logo"
+          />
+          <span className="eyebrow">Agamagil Store Control</span>
+          <h1 className="admin-login-title">Admin Sign In</h1>
+          <p className="admin-login-sub">
+            Manage products, manual weights &amp; prices, bulk uploads, categories, reviews, and FAQs.
+          </p>
+
+          <form className="admin-login-form" onSubmit={handleLogin}>
+            <div className="form-field">
+              <label htmlFor="admin-user" className="form-label">Username</label>
+              <input
+                id="admin-user"
+                type="text"
+                className="form-input"
+                value={loginUser}
+                onChange={(e) => setLoginUser(e.target.value)}
+                placeholder="agamagil@2026"
+                required
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="admin-pass" className="form-label">Password</label>
+              <div className="admin-pass-wrap">
+                <input
+                  id="admin-pass"
+                  type={showAdminPass ? 'text' : 'password'}
+                  className="form-input admin-pass-input"
+                  value={loginPass}
+                  onChange={(e) => setLoginPass(e.target.value)}
+                  placeholder="Enter admin password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="admin-pass-toggle"
+                  onClick={() => setShowAdminPass((prev) => !prev)}
+                  aria-label={showAdminPass ? 'Hide password' : 'Show password'}
+                >
+                  {showAdminPass ? <EyeOff size={17} strokeWidth={1.7} /> : <Eye size={17} strokeWidth={1.7} />}
+                </button>
+              </div>
+            </div>
+
+            {loginError && <p className="form-error" role="alert">{loginError}</p>}
+
+            <button type="submit" className="btn btn-primary btn-full">
+              <Lock size={15} strokeWidth={1.8} />
+              <span>Sign In to Admin Panel</span>
+            </button>
+          </form>
+
+          <Link to="/" className="admin-back-link">
+            ← Return to Agamagil Storefront
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const NAV_ITEMS = [
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'products', label: `Products (${products.length})`, icon: Package },
+    { id: 'bulk', label: 'Bulk Upload', icon: Upload },
+    { id: 'trash', label: `Trash (${trashedProducts.length})`, icon: Trash2 },
+    { id: 'invoices', label: `Invoices (${invoices.length})`, icon: FileText },
+    { id: 'categories', label: `Categories (${categories.length})`, icon: FolderTree },
+    { id: 'reviews', label: `Reviews (${reviews.length})`, icon: MessageSquareQuote },
+    { id: 'faqs', label: `FAQs (${faqs.length})`, icon: HelpCircle },
+  ];
+
+  return (
+    <div className="admin-shell">
+      <aside className={`admin-sidebar ${sidebarOpen ? 'is-open' : ''}`}>
+        <div className="admin-sidebar__top">
+          <div className="admin-sidebar__brand">
+            <img
+              src={IMAGES.brand.logoTransparent}
+              alt="Agamagil"
+              className="admin-sidebar__logo"
+            />
+            <div>
+              <p className="admin-sidebar__name">Agamagil</p>
+              <p className="admin-sidebar__role">Admin Panel</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="admin-sidebar__close"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close sidebar"
+          >
+            <X size={20} />
+          </button>
+        </div>
+
+        <nav className="admin-nav" aria-label="Admin navigation">
+          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              className={`admin-nav__item ${activeTab === id ? 'is-active' : ''}`}
+              onClick={() => {
+                setActiveTab(id);
+                setSidebarOpen(false);
+              }}
+            >
+              <Icon size={17} strokeWidth={1.75} />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="admin-sidebar__foot">
+          <Link to="/" target="_blank" rel="noopener noreferrer" className="admin-nav__item">
+            <ExternalLink size={16} strokeWidth={1.75} />
+            <span>View Storefront</span>
+          </Link>
+          <button
+            type="button"
+            className="admin-nav__item"
+            onClick={() => {
+              if (window.confirm('Reset all products, categories, reviews, and FAQs to defaults?')) {
+                resetStore();
+                showToast('Store data reset to defaults.');
+              }
+            }}
+          >
+            <RotateCcw size={16} strokeWidth={1.75} />
+            <span>Reset Defaults</span>
+          </button>
+          <button type="button" className="admin-nav__item admin-nav__item--logout" onClick={handleLogout}>
+            <LogOut size={16} strokeWidth={1.75} />
+            <span>Sign Out</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="admin-main">
+        <header className="admin-topbar">
+          <div className="admin-topbar__left">
+            <button
+              type="button"
+              className="admin-menu-btn"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu size={20} />
+            </button>
+            <h1 className="admin-topbar__title">
+              {NAV_ITEMS.find((n) => n.id === activeTab)?.label || 'Dashboard'}
+            </h1>
+          </div>
+
+          <div className="admin-topbar__right">
+            <span className="admin-user-pill">{ADMIN_USER}</span>
+          </div>
+        </header>
+
+        {toast && (
+          <div className="admin-toast" role="status">
+            {toast}
+          </div>
+        )}
+
+        <div className="admin-content">
+          {activeTab === 'dashboard' && (
+            <div className="admin-section">
+              <div className="admin-kpi-grid">
+                <div className="admin-kpi-card">
+                  <span className="admin-kpi-card__label">Total Products</span>
+                  <strong className="admin-kpi-card__value tabular-nums">{products.length}</strong>
+                </div>
+                <div className="admin-kpi-card">
+                  <span className="admin-kpi-card__label">Categories</span>
+                  <strong className="admin-kpi-card__value tabular-nums">{categories.length}</strong>
+                </div>
+                <div className="admin-kpi-card">
+                  <span className="admin-kpi-card__label">Customer Reviews</span>
+                  <strong className="admin-kpi-card__value tabular-nums">{reviews.length}</strong>
+                </div>
+                <div className="admin-kpi-card">
+                  <span className="admin-kpi-card__label">Straight Answers FAQs</span>
+                  <strong className="admin-kpi-card__value tabular-nums">{faqs.length}</strong>
+                </div>
+              </div>
+
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <h2>Quick Actions</h2>
+                </div>
+                <div className="admin-quick-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => {
+                      setActiveTab('products');
+                      openAddProduct();
+                    }}
+                  >
+                    <Plus size={15} />
+                    <span>Add New Product</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setActiveTab('bulk')}
+                  >
+                    <Upload size={15} />
+                    <span>Bulk Upload CSV</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setActiveTab('categories')}
+                  >
+                    <FolderTree size={15} />
+                    <span>Manage Categories</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <h2>Products by Category</h2>
+                </div>
+                <div className="admin-cat-summary">
+                  {categories.map((cat) => {
+                    const count = products.filter((p) => p.category === cat.name).length;
+                    return (
+                      <div key={cat.id} className="admin-cat-summary__row">
+                        <div>
+                          <strong>{cat.name}</strong>
+                          {cat.tamil && <span className="admin-muted"> · {cat.tamil}</span>}
+                        </div>
+                        <span className="admin-count-badge tabular-nums">{count} products</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'products' && (
+            <div className="admin-section">
+              <div className="admin-toolbar">
+                <div className="admin-search-wrap">
+                  <Search size={16} />
+                  <input
+                    type="text"
+                    className="form-input admin-search-input"
+                    placeholder="Search products by English or Tamil name..."
+                    value={prodSearch}
+                    onChange={(e) => setProdSearch(e.target.value)}
+                  />
+                </div>
+                <select
+                  className="form-input admin-select"
+                  value={prodCatFilter}
+                  onChange={(e) => setProdCatFilter(e.target.value)}
+                >
+                  <option value="All">All Categories</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.name}>{c.name}</option>
+                  ))}
+                </select>
+                <button type="button" className="btn btn-primary" onClick={openAddProduct}>
+                  <Plus size={15} />
+                  <span>Add Product</span>
+                </button>
+              </div>
+
+              {editingProduct && (
+                <form className="admin-card admin-editor" onSubmit={handleSaveProduct}>
+                  <div className="admin-card__head">
+                    <h2>{isNewProduct ? 'Add New Product' : `Edit: ${editingProduct.name}`}</h2>
+                    <button
+                      type="button"
+                      className="admin-icon-btn"
+                      onClick={() => setEditingProduct(null)}
+                      aria-label="Close editor"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  <div className="admin-form-grid">
+                    <div className="form-field">
+                      <label className="form-label">Product Name *</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={editingProduct.name}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, name: e.target.value })}
+                        required
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label className="form-label">Tamil Name</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={editingProduct.tamilName || ''}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, tamilName: e.target.value })}
+                      />
+                    </div>
+                    <div className="form-field">
+                      <label className="form-label">Category *</label>
+                      <select
+                        className="form-input"
+                        value={editingProduct.category}
+                        onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
+                      >
+                        {categories.map((c) => (
+                          <option key={c.id} value={c.name}>{c.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="form-field">
+                      <label className="form-label">Selected Product Image</label>
+                      <div className="admin-selected-img-preview">
+                        <img
+                          src={editingProduct.image || mediaLibrary[0]?.url}
+                          alt="Selected preview"
+                          className="admin-prod-thumb"
+                        />
+                        <span className="admin-muted">
+                          Choose from your Bulk Uploaded Image Library below
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Select Product Image from Bulk Uploaded Library */}
+                  <div className="admin-media-picker">
+                    <div className="admin-variants-box__head">
+                      <div>
+                        <h3>Select Product Image</h3>
+                        <p className="admin-muted">
+                          Click any image uploaded via Bulk Upload (or upload new images in the Bulk Upload tab).
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => setActiveTab('bulk')}
+                      >
+                        <Upload size={14} />
+                        <span>Upload More Images</span>
+                      </button>
+                    </div>
+                    <div className="admin-media-grid">
+                      {mediaLibrary.map((img) => {
+                        const isSelected = editingProduct.image === img.url;
+                        return (
+                          <button
+                            key={img.id}
+                            type="button"
+                            className={`admin-media-tile ${isSelected ? 'is-selected' : ''}`}
+                            onClick={() => setEditingProduct({ ...editingProduct, image: img.url })}
+                            title={img.name}
+                          >
+                            <img src={img.url} alt={img.name} />
+                            <span>{img.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="admin-variants-box">
+                    <div className="admin-variants-box__head">
+                      <div>
+                        <h3>Manual Weights &amp; Prices</h3>
+                        <p className="admin-muted">
+                          Add as many weights/pack sizes as you need (e.g. 50 g, 100 g, 250 g, 500 ml, 1 L) and set each amount manually.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={handleAddVariantRow}
+                      >
+                        <Plus size={14} />
+                        <span>Add Weight Row</span>
+                      </button>
+                    </div>
+
+                    <div className="admin-variant-list">
+                      {editingProduct.variants.map((variant, idx) => (
+                        <div key={variant.id || idx} className="admin-variant-row">
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Weight (e.g. 50 g, 500 ml)"
+                            value={variant.label}
+                            onChange={(e) => handleVariantChange(idx, 'label', e.target.value)}
+                            required
+                          />
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            className="form-input tabular-nums"
+                            placeholder="Amount (₹)"
+                            value={variant.price}
+                            onChange={(e) => handleVariantChange(idx, 'price', e.target.value)}
+                            required
+                          />
+                          <input
+                            type="text"
+                            className="form-input"
+                            placeholder="Per-unit note (optional, e.g. ₹490.00 per 100 g)"
+                            value={variant.unitNote || ''}
+                            onChange={(e) => handleVariantChange(idx, 'unitNote', e.target.value)}
+                          />
+                          <button
+                            type="button"
+                            className="admin-icon-btn admin-icon-btn--danger"
+                            onClick={() => handleRemoveVariantRow(idx)}
+                            aria-label="Remove weight row"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="admin-editor__foot">
+                    <button type="button" className="btn btn-secondary" onClick={() => setEditingProduct(null)}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn btn-primary">
+                      {isNewProduct ? 'Add Product to Store' : 'Update Product'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="admin-card admin-table-wrap">
+                <table className="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Category</th>
+                      <th>Weights &amp; Prices</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredProducts.map((p) => (
+                      <tr key={p.id}>
+                        <td>
+                          <div className="admin-prod-cell">
+                            <img src={p.image} alt={p.name} className="admin-prod-thumb" />
+                            <div>
+                              <strong>{p.name}</strong>
+                              {p.tamilName && <div className="admin-muted">{p.tamilName}</div>}
+                            </div>
+                          </div>
+                        </td>
+                        <td>{p.category}</td>
+                        <td>
+                          <div className="admin-weight-pills">
+                            {(p.variants || []).map((v) => (
+                              <span key={v.id || v.label} className="admin-weight-pill tabular-nums">
+                                {v.label}: {formatPrice(v.price)}
+                              </span>
+                            ))}
+                          </div>
+                        </td>
+                        <td>
+                          <div className="admin-row-actions">
+                            <button
+                              type="button"
+                              className="admin-icon-btn"
+                              onClick={() => openEditProduct(p)}
+                              title="Edit product"
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="admin-icon-btn admin-icon-btn--danger"
+                              onClick={() => {
+                                if (window.confirm(`Move "${p.name}" to Trash? You can recover it later.`)) {
+                                  deleteProduct(p.id);
+                                  showToast(`Moved "${p.name}" to Trash.`);
+                                }
+                              }}
+                              title="Delete product"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'bulk' && (
+            <div className="admin-section">
+              {/* Bulk Product Images Upload */}
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <h2>Bulk Product Image Upload ({mediaLibrary.length} images)</h2>
+                </div>
+                <p className="admin-muted" style={{ marginBottom: '1rem' }}>
+                  Select multiple product photos at once. All uploaded images become immediately selectable in Add / Edit Product — no URL typing needed.
+                </p>
+                <label className="admin-dropzone">
+                  <Upload size={24} />
+                  <span>Click to select multiple product images (JPG, PNG, WebP)</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleBulkImagesUpload}
+                    hidden
+                  />
+                </label>
+
+                <div className="admin-media-grid" style={{ marginTop: '1.25rem' }}>
+                  {mediaLibrary.map((img) => (
+                    <div key={img.id} className="admin-media-tile admin-media-tile--manage">
+                      <img src={img.url} alt={img.name} />
+                      <span>{img.name}</span>
+                      <button
+                        type="button"
+                        className="admin-media-del"
+                        onClick={() => {
+                          deleteMediaImage(img.id);
+                          showToast(`Removed "${img.name}" from Media Library.`);
+                        }}
+                        aria-label={`Remove ${img.name}`}
+                        title="Remove image"
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <h2>Bulk Product Upload (CSV / JSON)</h2>
+                  <button type="button" className="btn btn-secondary" onClick={handleDownloadTemplate}>
+                    <Download size={15} />
+                    <span>Download CSV Template</span>
+                  </button>
+                </div>
+                <p className="admin-muted" style={{ marginBottom: '1rem' }}>
+                  Upload a CSV file with columns: <code>name, tamilName, category, weight1, price1, weight2, price2, image</code> (or a JSON array).
+                </p>
+                <label className="admin-dropzone">
+                  <Upload size={24} />
+                  <span>Click to select a .csv or .json file</span>
+                  <input type="file" accept=".csv,.json" onChange={handleBulkFile} hidden />
+                </label>
+
+                {bulkError && <p className="form-error" style={{ marginTop: '0.75rem' }}>{bulkError}</p>}
+
+                {bulkPreview.length > 0 && (
+                  <div className="admin-bulk-preview">
+                    <div className="admin-card__head" style={{ marginTop: '1.25rem' }}>
+                      <h3>Preview ({bulkPreview.length} products ready)</h3>
+                      <button type="button" className="btn btn-primary" onClick={handleConfirmBulk}>
+                        Import {bulkPreview.length} Products
+                      </button>
+                    </div>
+                    <ul className="admin-bulk-list">
+                      {bulkPreview.map((item) => (
+                        <li key={item.id}>
+                          <strong>{item.name}</strong> ({item.category}) —{' '}
+                          {(item.variants || []).map((v) => `${v.label}: ${formatPrice(v.price)}`).join(' · ')}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'trash' && (
+            <div className="admin-section">
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <h2>Deleted Products Trash ({trashedProducts.length})</h2>
+                  {trashedProducts.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        if (window.confirm('Permanently delete all items in Trash?')) {
+                          emptyTrash();
+                          showToast('Trash emptied.');
+                        }
+                      }}
+                    >
+                      <Trash2 size={15} />
+                      <span>Empty Trash</span>
+                    </button>
+                  )}
+                </div>
+
+                {trashedProducts.length === 0 ? (
+                  <p className="admin-muted">
+                    Trash is empty. Deleted products appear here so you can recover them anytime.
+                  </p>
+                ) : (
+                  <div className="admin-cat-summary">
+                    {trashedProducts.map((p) => (
+                      <div key={p.id} className="admin-cat-summary__row">
+                        <div className="admin-prod-cell">
+                          <img src={p.image} alt={p.name} className="admin-prod-thumb" />
+                          <div>
+                            <strong>{p.name}</strong>
+                            <div className="admin-muted">
+                              {p.category} · Deleted{' '}
+                              {p.deletedAt ? new Date(p.deletedAt).toLocaleString() : ''}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="admin-row-actions">
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => {
+                              restoreProduct(p.id);
+                              showToast(`Restored "${p.name}" to live storefront.`);
+                            }}
+                          >
+                            <RotateCcw size={14} />
+                            <span>Recover</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="admin-icon-btn admin-icon-btn--danger"
+                            onClick={() => {
+                              if (window.confirm(`Permanently delete "${p.name}"?`)) {
+                                permanentlyDeleteProduct(p.id);
+                                showToast(`Permanently deleted "${p.name}".`);
+                              }
+                            }}
+                            title="Delete permanently"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'invoices' && (
+            <div className="admin-section">
+              {selectedInvoice && (
+                <div className="admin-card admin-invoice-sheet">
+                  <div className="admin-card__head">
+                    <div>
+                      <h2>Tax Invoice · {selectedInvoice.invoiceNumber}</h2>
+                      <p className="admin-muted">
+                        Date: {new Date(selectedInvoice.createdAt).toLocaleString()} ·{' '}
+                        Payment: {selectedInvoice.paymentMethod} ({selectedInvoice.paymentId})
+                      </p>
+                    </div>
+                    <div className="admin-row-actions">
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => window.print()}
+                      >
+                        <Printer size={15} />
+                        <span>Print / Save PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        onClick={() => setSelectedInvoice(null)}
+                        aria-label="Close invoice"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="admin-invoice-meta">
+                    <div>
+                      <strong>From:</strong> {siteConfig.brand.name} ({siteConfig.contact.email} · {siteConfig.contact.phone})
+                    </div>
+                    <div>
+                      <strong>Bill To:</strong> {selectedInvoice.customerName || 'Customer'}
+                      {selectedInvoice.customerPhone ? ` · ${selectedInvoice.customerPhone}` : ''}
+                      {selectedInvoice.customerAddress ? ` · ${selectedInvoice.customerAddress}` : ''}
+                    </div>
+                  </div>
+
+                  <table className="admin-table" style={{ marginTop: '1rem' }}>
+                    <thead>
+                      <tr>
+                        <th>Item</th>
+                        <th>Pack</th>
+                        <th>Qty</th>
+                        <th>Price</th>
+                        <th>Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(selectedInvoice.items || []).map((it, idx) => (
+                        <tr key={idx}>
+                          <td>{it.name}</td>
+                          <td>{it.variantLabel || '-'}</td>
+                          <td className="tabular-nums">{it.quantity}</td>
+                          <td className="tabular-nums">{formatPrice(it.price)}</td>
+                          <td className="tabular-nums">{formatPrice(it.price * it.quantity)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  <div className="admin-invoice-totals">
+                    <div>Subtotal: <strong className="tabular-nums">{formatPrice(selectedInvoice.subtotal)}</strong></div>
+                    <div>Delivery Fee: <strong className="tabular-nums">{selectedInvoice.deliveryFee === 0 ? 'Free' : formatPrice(selectedInvoice.deliveryFee)}</strong></div>
+                    <div className="admin-invoice-grand">Grand Total: <strong className="tabular-nums">{formatPrice(selectedInvoice.total)}</strong></div>
+                  </div>
+                </div>
+              )}
+
+              <div className="admin-card admin-table-wrap">
+                {invoices.length === 0 ? (
+                  <div style={{ padding: '1.5rem' }}>
+                    <p className="admin-muted">
+                      No invoices generated yet. Invoices are automatically created here whenever a customer completes a purchase on the Cart page (Razorpay or Cash on Delivery).
+                    </p>
+                  </div>
+                ) : (
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Invoice #</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Payment</th>
+                        <th>Total</th>
+                        <th>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {invoices.map((inv) => (
+                        <tr key={inv.id}>
+                          <td className="tabular-nums"><strong>{inv.invoiceNumber}</strong></td>
+                          <td className="admin-muted">{new Date(inv.createdAt).toLocaleString()}</td>
+                          <td>{inv.customerName || 'Customer'}</td>
+                          <td>{inv.paymentMethod}</td>
+                          <td className="tabular-nums"><strong>{formatPrice(inv.total)}</strong></td>
+                          <td>
+                            <div className="admin-row-actions">
+                              <button
+                                type="button"
+                                className="btn btn-secondary"
+                                onClick={() => setSelectedInvoice(inv)}
+                              >
+                                <FileText size={14} />
+                                <span>View / Print</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-icon-btn admin-icon-btn--danger"
+                                onClick={() => {
+                                  if (window.confirm(`Delete invoice ${inv.invoiceNumber}?`)) {
+                                    deleteInvoice(inv.id);
+                                    if (selectedInvoice?.id === inv.id) setSelectedInvoice(null);
+                                    showToast('Invoice deleted.');
+                                  }
+                                }}
+                                title="Delete invoice"
+                              >
+                                <Trash2 size={15} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'categories' && (
+            <div className="admin-section">
+              <form className="admin-card" onSubmit={handleSaveCategory}>
+                <div className="admin-card__head">
+                  <h2>{editingCatId ? 'Edit Category' : 'Add New Category'}</h2>
+                </div>
+                <div className="admin-form-grid">
+                  <div className="form-field">
+                    <label className="form-label">Category Name *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={catForm.name}
+                      onChange={(e) => setCatForm({ ...catForm, name: e.target.value })}
+                      placeholder="e.g. Traditional Millets"
+                      required
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">Tamil Name</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={catForm.tamil}
+                      onChange={(e) => setCatForm({ ...catForm, tamil: e.target.value })}
+                      placeholder="e.g. சிறுதானியங்கள்"
+                    />
+                  </div>
+                </div>
+                <div className="admin-editor__foot">
+                  {editingCatId && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setEditingCatId(null);
+                        setCatForm({ id: '', name: '', tamil: '', description: '' });
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  <button type="submit" className="btn btn-primary">
+                    {editingCatId ? 'Update Category' : 'Add Category'}
+                  </button>
+                </div>
+              </form>
+
+              <div className="admin-card">
+                <div className="admin-cat-summary">
+                  {categories.map((cat) => (
+                    <div key={cat.id} className="admin-cat-summary__row">
+                      <div>
+                        <strong>{cat.name}</strong>
+                        {cat.tamil && <span className="admin-muted"> · {cat.tamil}</span>}
+                      </div>
+                      <div className="admin-row-actions">
+                        <button
+                          type="button"
+                          className="admin-icon-btn"
+                          onClick={() => {
+                            setEditingCatId(cat.id);
+                            setCatForm(cat);
+                          }}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-icon-btn admin-icon-btn--danger"
+                          onClick={() => {
+                            if (window.confirm(`Delete category "${cat.name}"?`)) {
+                              deleteCategory(cat.id);
+                              showToast('Category deleted.');
+                            }
+                          }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'reviews' && (
+            <div className="admin-section">
+              <form className="admin-card" onSubmit={handleSaveReview}>
+                <div className="admin-card__head">
+                  <h2>{editingRevId ? 'Edit Review' : 'Add Customer Review'}</h2>
+                </div>
+                <div className="admin-form-grid">
+                  <div className="form-field">
+                    <label className="form-label">Customer Name *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={revForm.author}
+                      onChange={(e) => setRevForm({ ...revForm, author: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">Product Name</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={revForm.product}
+                      onChange={(e) => setRevForm({ ...revForm, product: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="form-field" style={{ marginTop: '0.85rem' }}>
+                  <label className="form-label">Review Quote *</label>
+                  <textarea
+                    className="form-textarea"
+                    value={revForm.quote}
+                    onChange={(e) => setRevForm({ ...revForm, quote: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="admin-editor__foot">
+                  {editingRevId && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setEditingRevId(null);
+                        setRevForm({ id: '', author: '', product: '', rating: 5, quote: '' });
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  <button type="submit" className="btn btn-primary">
+                    {editingRevId ? 'Update Review' : 'Add Review'}
+                  </button>
+                </div>
+              </form>
+
+              <div className="admin-card">
+                <div className="admin-cat-summary">
+                  {reviews.map((rev) => (
+                    <div key={rev.id} className="admin-cat-summary__row">
+                      <div>
+                        <strong>{rev.author}</strong> <span className="admin-muted">({rev.product})</span>
+                        <p className="admin-muted" style={{ marginTop: '0.25rem' }}>{rev.quote}</p>
+                      </div>
+                      <div className="admin-row-actions">
+                        <button
+                          type="button"
+                          className="admin-icon-btn admin-icon-btn--danger"
+                          onClick={() => {
+                            deleteReview(rev.id);
+                            showToast('Review deleted.');
+                          }}
+                          title="Delete review"
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'faqs' && (
+            <div className="admin-section">
+              <form className="admin-card" onSubmit={handleSaveFaq}>
+                <div className="admin-card__head">
+                  <h2>{editingFaqId ? 'Edit FAQ' : 'Add Straight Answer FAQ'}</h2>
+                </div>
+                <div className="form-field">
+                  <label className="form-label">Question *</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={faqForm.q}
+                    onChange={(e) => setFaqForm({ ...faqForm, q: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-field" style={{ marginTop: '0.85rem' }}>
+                  <label className="form-label">Answer *</label>
+                  <textarea
+                    className="form-textarea"
+                    value={faqForm.a}
+                    onChange={(e) => setFaqForm({ ...faqForm, a: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="admin-editor__foot">
+                  {editingFaqId && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setEditingFaqId(null);
+                        setFaqForm({ id: '', q: '', a: '' });
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  )}
+                  <button type="submit" className="btn btn-primary">
+                    {editingFaqId ? 'Update FAQ' : 'Add FAQ'}
+                  </button>
+                </div>
+              </form>
+
+              <div className="admin-card">
+                <div className="admin-cat-summary">
+                  {faqs.map((item) => (
+                    <div key={item.id} className="admin-cat-summary__row">
+                      <div>
+                        <strong>{item.q}</strong>
+                        <p className="admin-muted" style={{ marginTop: '0.25rem' }}>{item.a}</p>
+                      </div>
+                      <div className="admin-row-actions">
+                        <button
+                          type="button"
+                          className="admin-icon-btn"
+                          onClick={() => {
+                            setEditingFaqId(item.id);
+                            setFaqForm(item);
+                          }}
+                        >
+                          <Pencil size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-icon-btn admin-icon-btn--danger"
+                          onClick={() => {
+                            deleteFaq(item.id);
+                            showToast('FAQ deleted.');
+                          }}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

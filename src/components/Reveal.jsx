@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Lightweight scroll-reveal wrapper using native IntersectionObserver.
- * Smoothly fades and lifts sections into view as the user scrolls down.
+ * Scroll-reveal wrapper using native IntersectionObserver.
+ * Triggers cleanly as each section enters the viewport with smooth staggered
+ * text & card motion.
  */
 export default function Reveal({ children, className = '', delay = 0 }) {
   const ref = useRef(null);
@@ -21,10 +22,9 @@ export default function Reveal({ children, className = '', delay = 0 }) {
       ([entry]) => {
         if (entry.isIntersecting) {
           setVisible(true);
-          observer.unobserve(node);
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.08, rootMargin: '0px 0px -70px 0px' }
     );
 
     observer.observe(node);

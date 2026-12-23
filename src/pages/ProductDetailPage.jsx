@@ -15,11 +15,8 @@ import {
   ShoppingBag,
   Sun,
 } from 'lucide-react';
-import {
-  SAMPLE_PRODUCTS,
-  getDefaultVariant,
-  getProductBySlug,
-} from '../data/products';
+import { getDefaultVariant } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import { formatPrice, siteConfig } from '../config/siteConfig';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -39,7 +36,8 @@ const HIGHLIGHT_ICONS = {
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
-  const product = getProductBySlug(slug);
+  const { products: SAMPLE_PRODUCTS } = useStore();
+  const product = SAMPLE_PRODUCTS.find((p) => p.slug === slug);
 
   const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();

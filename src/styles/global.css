@@ -316,7 +316,7 @@ p {
 
 .form-error {
   font-size: var(--text-xs);
-  color: var(--color-primary);
+  color: #c62828;
   font-weight: 500;
 }
 
@@ -375,19 +375,78 @@ p {
   }
 }
 
-/* Smooth Scroll-Reveal Section Animation */
+/* Smooth Scroll-Reveal Section & Staggered Text Animation */
 .reveal {
   opacity: 0;
-  transform: translateY(26px);
+  transform: translateY(48px) scale(0.985);
   transition:
-    opacity 680ms var(--ease-out),
-    transform 680ms var(--ease-out);
+    opacity 820ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 820ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
 .reveal.is-visible {
   opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.reveal .eyebrow,
+.reveal .section-title,
+.reveal .section-subtitle,
+.reveal .home-story__text,
+.reveal .home-process__card,
+.reveal .home-review-card,
+.reveal .home-faq-item,
+.reveal .home-closing__quote {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 720ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 720ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.reveal.is-visible .eyebrow {
+  opacity: 1;
   transform: translateY(0);
+  transition-delay: 80ms;
+}
+
+.reveal.is-visible .section-title,
+.reveal.is-visible .home-closing__quote {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 160ms;
+}
+
+.reveal.is-visible .section-subtitle,
+.reveal.is-visible .home-story__text {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 240ms;
+}
+
+.reveal.is-visible .home-process__card,
+.reveal.is-visible .home-review-card,
+.reveal.is-visible .home-faq-item {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 220ms;
+}
+
+.reveal.is-visible .home-process__card:nth-child(2),
+.reveal.is-visible .home-review-card:nth-child(2),
+.reveal.is-visible .home-faq-item:nth-child(2) {
+  transition-delay: 300ms;
+}
+
+.reveal.is-visible .home-process__card:nth-child(3),
+.reveal.is-visible .home-review-card:nth-child(3),
+.reveal.is-visible .home-faq-item:nth-child(3) {
+  transition-delay: 380ms;
+}
+
+.reveal.is-visible .home-faq-item:nth-child(4) {
+  transition-delay: 440ms;
 }
 
 /* Continuous Marquee Animation */
@@ -411,6 +470,27 @@ p {
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Justified Editorial & Body Copy Across Site */
+.section-subtitle,
+.home-story__text,
+.home-story__list p,
+.home-process__desc,
+.home-review-card__quote,
+.home-faq__lead,
+.home-faq-item__answer,
+.about-story p,
+.about-value__desc,
+.about-commitment p,
+.contact-intro,
+.contact-card__desc,
+.policy-body p,
+.policy-body li,
+.faq-item__answer,
+.cart-fineprint p {
+  text-align: justify;
+  text-justify: inter-word;
 }
 
 @media (prefers-reduced-motion: reduce) {

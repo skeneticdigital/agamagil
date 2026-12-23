@@ -12,7 +12,7 @@ export default function ContactPage() {
     message: '',
   });
   const [error, setError] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [submittedUrl, setSubmittedUrl] = useState('');
 
   const handleChange = (field) => (event) => {
     setForm((prev) => ({ ...prev, [field]: event.target.value }));
@@ -21,7 +21,7 @@ export default function ContactPage() {
   const handleSubmit = (event) => {
     event.preventDefault();
     setError('');
-    setSubmitted(false);
+    setSubmittedUrl('');
 
     if (!form.name.trim()) {
       setError('Please enter your name.');
@@ -36,7 +36,21 @@ export default function ContactPage() {
       return;
     }
 
-    setSubmitted(true);
+    const messageLines = [
+      'Hello Agamagil Team,',
+      '',
+      `Name: ${form.name.trim()}`,
+      `Email: ${form.email.trim()}`,
+      form.phone.trim() ? `Phone: ${form.phone.trim()}` : null,
+      `Message: ${form.message.trim()}`,
+    ].filter(Boolean);
+
+    const whatsappUrl = `https://wa.me/919894768496?text=${encodeURIComponent(
+      messageLines.join('\n')
+    )}`;
+
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    setSubmittedUrl(whatsappUrl);
     setForm({ name: '', email: '', phone: '', message: '' });
   };
 
@@ -197,10 +211,19 @@ export default function ContactPage() {
                   </p>
                 )}
 
-                {submitted && (
+                {submittedUrl && (
                   <p className="form-notice" role="status">
-                    Thank you for reaching out. For immediate assistance, you can also
-                    email us at {contact.email} or call {contact.phone}.
+                    Opening WhatsApp to send your message to {contact.phone}. If it did not
+                    open automatically,{' '}
+                    <a
+                      href={submittedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ textDecoration: 'underline', fontWeight: 600 }}
+                    >
+                      click here to send on WhatsApp
+                    </a>
+                    .
                   </p>
                 )}
 

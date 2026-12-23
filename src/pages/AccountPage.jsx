@@ -1,56 +1,144 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Eye, EyeOff } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AlertCircle, Check, Eye, EyeOff, LogOut } from 'lucide-react';
 import './AccountPage.css';
 
+const CUSTOMER_STORAGE_KEY = 'agamagil_customer_v1';
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function getPasswordChecks(pwd) {
+  return [
+    { key: 'len', label: '8-25 characters only', met: pwd.length >= 8 && pwd.length <= 25 },
+    { key: 'num', label: '1 number', met: /\d/.test(pwd) },
+    { key: 'upper', label: '1 uppercase', met: /[A-Z]/.test(pwd) },
+    { key: 'lower', label: '1 lowercase', met: /[a-z]/.test(pwd) },
+    { key: 'spaces', label: 'No spaces', met: pwd.length > 0 ? !/\s/.test(pwd) : true },
+  ];
+}
+
 export default function AccountPage() {
+  const navigate = useNavigate();
+  const [customer, setCustomer] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CUSTOMER_STORAGE_KEY);
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'forgot'
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [dob, setDob] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
+
+  const [touched, setTouched] = useState({ name: false, email: false, password: false });
+  const [submittedAttempt, setSubmittedAttempt] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+
+  const trimmedEmail = email.trim();
+  const isEmailValid = EMAIL_REGEX.test(trimmedEmail);
+  const showEmailError = (touched.email || submittedAttempt) && !isEmailValid;
+  const showEmailValid = trimmedEmail.length > 0 && isEmailValid;
+
+  const isNameValid = name.trim().length > 0;
+  const showNameError = mode === 'register' && (touched.name || submittedAttempt) && !isNameValid;
+
+  const passwordChecks = getPasswordChecks(password);
+  const isPasswordValid = passwordChecks.every((c) => c.met) && password.length >= 8;
+  const showPasswordRules = mode !== 'forgot' && (touched.password || submittedAttempt || password.length > 0);
+  const showPasswordErrorBorder = mode !== 'forgot' && (touched.password || submittedAttempt) && !isPasswordValid;
+  const showPasswordValidBorder = mode !== 'forgot' && password.length > 0 && isPasswordValid;
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
-    setError('');
+    setTouched({ name: false, email: false, password: false });
+    setSubmittedAttempt(false);
     setStatusMessage('');
   };
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    setError('');
+    setSubmittedAttempt(true);
     setStatusMessage('');
 
-    const trimmedEmail = email.trim();
-    if (mode === 'register' && !name.trim()) {
-      setError('Please enter your full name.');
-      return;
-    }
-    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-    if (mode !== 'forgot' && password.length < 6) {
-      setError('Please enter a password of at least 6 characters.');
-      return;
-    }
+    if (mode === 'register' && !isNameValid) return;
+    if (!isEmailValid) return;
+    if (mode !== 'forgot' && !isPasswordValid) return;
 
-    if (mode === 'login') {
-      setStatusMessage(
-        'Sign-in form validated. Customer authentication is not yet connected to a live backend on this storefront preview.'
-      );
-    } else if (mode === 'register') {
-      setStatusMessage(
-        'Registration details validated. Account creation will become active once backend authentication is connected.'
-      );
+    if (mode === 'login' || mode === 'register') {
+      const userData = {
+        email: trimmedEmail,
+        name: name.trim() || trimmedEmail.split('@')[0],
+        dob: dob || '',
+      };
+      try {
+        localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(userData));
+      } catch {
+        // ignore
+      }
+      setCustomer(userData);
+      navigate('/', { replace: true });
     } else {
-      setStatusMessage(
-        'Password reset request validated. Automated recovery emails will be enabled once backend authentication is connected.'
-      );
+      setStatusMessage('Password reset instructions have been prepared for your email.');
     }
   };
+
+  const handleSignOut = () => {
+    try {
+      localStorage.removeItem(CUSTOMER_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
+    setCustomer(null);
+    setEmail('');
+    setPassword('');
+    setTouched({ name: false, email: false, password: false });
+    setSubmittedAttempt(false);
+  };
+
+  if (customer) {
+    return (
+      <div className="page-enter">
+        <section className="section account-page">
+          <div className="container">
+            <nav className="breadcrumb" aria-label="Breadcrumb">
+              <Link to="/">Home</Link>
+              <span className="breadcrumb-sep" aria-hidden="true">/</span>
+              <span className="breadcrumb-current">Account</span>
+            </nav>
+
+            <div className="account-card">
+              <span className="eyebrow">Signed In</span>
+              <h1 className="account-card__title">Welcome, {customer.name}</h1>
+              <p className="account-card__subtitle">{customer.email}</p>
+
+              <div className="account-form">
+                <Link to="/shop" className="btn btn-primary btn-full account-form__submit">
+                  Continue Shopping
+                </Link>
+                <Link to="/cart" className="btn btn-secondary btn-full account-form__submit">
+                  View Shopping Cart
+                </Link>
+                <Link to="/wishlist" className="btn btn-secondary btn-full account-form__submit">
+                  Saved Wishlist
+                </Link>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-full account-form__submit"
+                  onClick={handleSignOut}
+                >
+                  <LogOut size={15} strokeWidth={1.75} aria-hidden="true" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="page-enter">
@@ -102,37 +190,70 @@ export default function AccountPage() {
                   <input
                     id="account-name"
                     type="text"
-                    className="form-input account-form__input"
+                    className={`form-input account-form__input ${
+                      showNameError ? 'is-invalid' : ''
+                    }`}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    onBlur={() => setTouched((p) => ({ ...p, name: true }))}
                     placeholder="Your full name"
                     autoComplete="name"
                     required
                   />
+                  {showNameError && (
+                    <p className="field-alert field-alert--error" role="alert">
+                      <AlertCircle size={14} strokeWidth={2} aria-hidden="true" />
+                      <span>Please enter your full name.</span>
+                    </p>
+                  )}
                 </div>
               )}
 
+              {/* Email Field with Green Valid State & Red Inline Error */}
               <div className="form-field">
                 <label htmlFor="account-email" className="form-label">
-                  Email Address <span className="form-required">*</span>
+                  Email <span className="form-required">*</span>
                 </label>
-                <input
-                  id="account-email"
-                  type="email"
-                  className="form-input account-form__input"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  required
-                />
+                <div className="account-input-wrap">
+                  <input
+                    id="account-email"
+                    type="email"
+                    className={`form-input account-form__input ${
+                      showEmailError ? 'is-invalid' : showEmailValid ? 'is-valid' : ''
+                    }`}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    onBlur={() => setTouched((p) => ({ ...p, email: true }))}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    aria-invalid={showEmailError}
+                    required
+                  />
+                  {showEmailValid && (
+                    <span className="account-input-check" aria-hidden="true">
+                      <Check size={16} strokeWidth={2.2} />
+                    </span>
+                  )}
+                </div>
+                {showEmailError && (
+                  <p className="field-alert field-alert--error" role="alert">
+                    <AlertCircle size={14} strokeWidth={2} aria-hidden="true" />
+                    <span>
+                      {trimmedEmail.length === 0
+                        ? 'Please enter your email address.'
+                        : 'Please enter a valid email address.'}
+                    </span>
+                  </p>
+                )}
               </div>
 
+              {/* Password Field with Red/Green Border & Inline Rule Checklist */}
               {mode !== 'forgot' && (
                 <div className="form-field">
                   <div className="account-form__label-row">
                     <label htmlFor="account-password" className="form-label">
-                      Password <span className="form-required">*</span>
+                      {mode === 'register' ? 'Create a password' : 'Password'}{' '}
+                      <span className="form-required">*</span>
                     </label>
                     {mode === 'login' && (
                       <button
@@ -149,13 +270,21 @@ export default function AccountPage() {
                     <input
                       id="account-password"
                       type={showPassword ? 'text' : 'password'}
-                      className="form-input account-form__input account-password-wrap__input"
+                      className={`form-input account-form__input account-password-wrap__input ${
+                        showPasswordErrorBorder
+                          ? 'is-invalid'
+                          : showPasswordValidBorder
+                            ? 'is-valid'
+                            : ''
+                      }`}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
+                      onBlur={() => setTouched((p) => ({ ...p, password: true }))}
                       placeholder="Enter your password"
                       autoComplete={
                         mode === 'login' ? 'current-password' : 'new-password'
                       }
+                      aria-invalid={showPasswordErrorBorder}
                       required
                     />
                     <button
@@ -171,13 +300,42 @@ export default function AccountPage() {
                       )}
                     </button>
                   </div>
+
+                  {showPasswordRules && (
+                    <ul className="password-rules" aria-live="polite">
+                      {passwordChecks.map((rule) => (
+                        <li
+                          key={rule.key}
+                          className={`password-rule ${rule.met ? 'is-met' : 'is-unmet'}`}
+                        >
+                          {rule.met ? (
+                            <Check size={14} strokeWidth={2.2} aria-hidden="true" />
+                          ) : (
+                            <AlertCircle size={14} strokeWidth={2} aria-hidden="true" />
+                          )}
+                          <span>{rule.label}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               )}
 
-              {error && (
-                <p className="form-error" role="alert">
-                  {error}
-                </p>
+              {/* Optional Date of Birth Calendar Field */}
+              {mode !== 'forgot' && (
+                <div className="form-field">
+                  <label htmlFor="account-dob" className="form-label">
+                    Date of birth <span className="account-form__optional">(optional)</span>
+                  </label>
+                  <input
+                    id="account-dob"
+                    type="date"
+                    className="form-input account-form__input"
+                    value={dob}
+                    onChange={(e) => setDob(e.target.value)}
+                    max={new Date().toISOString().split('T')[0]}
+                  />
+                </div>
               )}
 
               {statusMessage && (

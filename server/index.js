@@ -1,0 +1,589 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import express from 'express';
+import cors from 'cors';
+import dotenv from 'dotenv';
+import mysql from 'mysql2/promise';
+import { CATEGORY_META, PRODUCT_CATEGORIES, SAMPLE_PRODUCTS } from '../src/data/products.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({ path: path.resolve(__dirname, '../.env.local') });
+
+const PORT = Number(process.env.API_PORT || 4000);
+const DB_CONFIG = {
+  host: process.env.DB_HOST || 'localhost',
+  port: Number(process.env.DB_PORT || 3306),
+  user: process.env.DB_USER || 'root',
+  password: process.env.DB_PASSWORD || '',
+  database: process.env.DB_NAME || 'agamagil_db',
+  multipleStatements: true,
+};
+
+const DEFAULT_MEDIA = [
+  { id: 'm-1', name: 'Groundnut Oil', url: '/images/products/groundnut-oil-1.jpg' },
+  { id: 'm-2', name: 'Coconut Oil', url: '/images/products/coconut-oil-1.jpg' },
+  { id: 'm-3', name: 'Sesame Oil', url: '/images/products/sesame-oil-1.jpg' },
+  { id: 'm-4', name: 'Kangeyam Ghee', url: '/images/products/kangeyam-ghee-1.jpg' },
+  { id: 'm-5', name: 'Turmeric Powder', url: '/images/products/turmeric-powder-1.jpg' },
+  { id: 'm-6', name: 'Sambar Powder', url: '/images/products/sambar-powder-1.jpg' },
+];
+
+const DEFAULT_REVIEWS = [
+  {
+    id: 'home-rev-1',
+    author: 'Meenakshi Sundaram',
+    product: 'Kangeyam Ghee',
+    rating: 5,
+    quote: 'The aroma reminds me of homemade ghee prepared in our grandmother’s kitchen. Distinct grainy texture and tastes wonderfully clean with warm rice and dal.',
+  },
+  {
+    id: 'home-rev-2',
+    author: 'Revathi Balasubramanian',
+    product: 'Sesame Oil',
+    rating: 5,
+    quote: 'Authentic nutty fragrance the moment you open the bottle. Works beautifully for idli podi, tamarind curries, and everyday South Indian cooking.',
+  },
+  {
+    id: 'home-rev-3',
+    author: 'Lakshmi Venkataraman',
+    product: 'Turmeric Powder',
+    rating: 5,
+    quote: 'Rich natural ochre colour and unmistakable fresh-root fragrance. Half a pinch gives both sambar and warm turmeric milk incredible depth.',
+  },
+  {
+    id: 'home-rev-4',
+    author: 'Karthik Natarajan',
+    product: 'Groundnut Oil',
+    rating: 5,
+    quote: 'Light, clean, and never greasy even for deep frying. You can immediately tell it is genuinely wood-pressed without any chemical refining.',
+  },
+  {
+    id: 'home-rev-5',
+    author: 'Priya Subramanian',
+    product: 'Sambar Powder',
+    rating: 5,
+    quote: 'Balanced roast and fresh coriander-fenugreek aroma. It tastes just like freshly ground homemade sambar podi without being overly spicy.',
+  },
+  {
+    id: 'home-rev-6',
+    author: 'Anandhi Krishnan',
+    product: 'Cashews & Almonds',
+    rating: 5,
+    quote: 'Crisp, sweet, and noticeably fresh compared to regular store packs. Our whole family enjoys them for morning soaking and festive sweets.',
+  },
+];
+
+const DEFAULT_FAQS = [
+  {
+    id: 'faq-1',
+    q: 'Are Agamagil oils wood-pressed and completely unrefined?',
+    a: 'Yes. Our Groundnut, Coconut, and Sesame oils are cold-extracted in traditional wooden presses without refining, bleaching, deodorising, or chemical solvents.',
+  },
+  {
+    id: 'faq-2',
+    q: 'How is Kangeyam Ghee prepared?',
+    a: 'It is prepared using the traditional bilona method—culturing whole milk into curd, churning gently for butter, and slow-simmering over a low flame for natural grainy texture.',
+  },
+  {
+    id: 'faq-3',
+    q: 'Do your spices or masala powders contain artificial colours or preservatives?',
+    a: 'Never. All our whole spices and small-batch masala powders are milled from cleaned, sun-cured ingredients with zero synthetic dyes, fillers, or preservatives.',
+  },
+  {
+    id: 'faq-4',
+    q: 'How should I store Agamagil products at home?',
+    a: 'Keep all jars and bottles tightly closed in a cool, dry cupboard away from direct sunlight and stove steam, and always use a clean, dry spoon.',
+  },
+];
+
+let pool;
+
+function slugify(str) {
+  return String(str || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+async function initDatabase() {
+  // 1. Run schema.sql (creates agamagil_db & tables if missing)
+  const bootstrapConn = await mysql.createConnection({
+    host: DB_CONFIG.host,
+    port: DB_CONFIG.port,
+    user: DB_CONFIG.user,
+    password: DB_CONFIG.password,
+    multipleStatements: true,
+  });
+  const schemaSql = fs.readFileSync(path.resolve(__dirname, 'schema.sql'), 'utf8');
+  await bootstrapConn.query(schemaSql);
+  await bootstrapConn.end();
+
+  // 2. Create connection pool to agamagil_db
+  pool = mysql.createPool({
+    host: DB_CONFIG.host,
+    port: DB_CONFIG.port,
+    user: DB_CONFIG.user,
+    password: DB_CONFIG.password,
+    database: DB_CONFIG.database,
+    waitForConnections: true,
+    connectionLimit: 10,
+  });
+
+  // 3. Auto-seed if categories table is empty
+  const [catCountRows] = await pool.query('SELECT COUNT(*) AS cnt FROM categories');
+  if (catCountRows[0].cnt === 0) {
+    const cats = PRODUCT_CATEGORIES.filter((c) => c !== 'All');
+    for (const name of cats) {
+      const id = slugify(name);
+      await pool.query(
+        'INSERT IGNORE INTO categories (id, name, tamil_name, description) VALUES (?, ?, ?, ?)',
+        [id, name, CATEGORY_META[name]?.tamil || '', CATEGORY_META[name]?.description || '']
+      );
+    }
+
+    for (const p of SAMPLE_PRODUCTS) {
+      const catId = slugify(p.category);
+      await pool.query(
+        `INSERT IGNORE INTO products
+          (id, slug, name, tamil_name, category_id, image_url, gallery_json, shelf_life, storage_note, rating, review_count)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          p.id,
+          p.slug,
+          p.name,
+          p.tamilName || '',
+          catId,
+          p.image,
+          JSON.stringify(p.gallery || [p.image]),
+          p.shelfLife || '9 months from packaging',
+          p.storage || '',
+          p.rating || 5,
+          p.reviewCount || 1,
+        ]
+      );
+      const variants = p.variants || [];
+      for (let i = 0; i < variants.length; i++) {
+        const v = variants[i];
+        await pool.query(
+          `INSERT IGNORE INTO product_variants (id, product_id, weight_label, price, unit_note, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [v.id || `${p.id}-v-${i}`, p.id, v.label, Number(v.price) || 0, v.unitNote || '', i]
+        );
+      }
+    }
+
+    for (const m of DEFAULT_MEDIA) {
+      await pool.query('INSERT IGNORE INTO media_library (id, name, image_url) VALUES (?, ?, ?)', [
+        m.id,
+        m.name,
+        m.url,
+      ]);
+    }
+
+    for (const r of DEFAULT_REVIEWS) {
+      await pool.query(
+        'INSERT IGNORE INTO reviews (id, author_name, product_name, rating, quote) VALUES (?, ?, ?, ?, ?)',
+        [r.id, r.author, r.product, r.rating, r.quote]
+      );
+    }
+
+    for (let i = 0; i < DEFAULT_FAQS.length; i++) {
+      const f = DEFAULT_FAQS[i];
+      await pool.query(
+        'INSERT IGNORE INTO faqs (id, question, answer, sort_order) VALUES (?, ?, ?, ?)',
+        [f.id, f.q, f.a, i]
+      );
+    }
+    console.log(`Seeded ${SAMPLE_PRODUCTS.length} products into MySQL (${DB_CONFIG.database}).`);
+  }
+}
+
+async function fetchFullStore() {
+  const [catRows] = await pool.query('SELECT * FROM categories ORDER BY created_at ASC');
+  const catMap = Object.fromEntries(catRows.map((c) => [c.id, c.name]));
+
+  const [prodRows] = await pool.query('SELECT * FROM products ORDER BY created_at DESC');
+  const [varRows] = await pool.query('SELECT * FROM product_variants ORDER BY sort_order ASC');
+  const variantsByProd = {};
+  for (const v of varRows) {
+    if (!variantsByProd[v.product_id]) variantsByProd[v.product_id] = [];
+    variantsByProd[v.product_id].push({
+      id: v.id,
+      label: v.weight_label,
+      price: Number(v.price),
+      unitNote: v.unit_note || '',
+    });
+  }
+
+  const mapProduct = (p) => {
+    let gallery = [p.image_url];
+    try {
+      const parsed = typeof p.gallery_json === 'string' ? JSON.parse(p.gallery_json) : p.gallery_json;
+      if (Array.isArray(parsed) && parsed.length > 0) gallery = parsed;
+    } catch {
+      // ignore
+    }
+    return {
+      id: p.id,
+      slug: p.slug,
+      name: p.name,
+      tamilName: p.tamil_name || '',
+      category: catMap[p.category_id] || 'Oils & Ghee',
+      image: p.image_url,
+      gallery,
+      imageAlt: `${p.name} — Agamagil`,
+      shelfLife: p.shelf_life || '',
+      storage: p.storage_note || '',
+      rating: Number(p.rating) || 5,
+      reviewCount: Number(p.review_count) || 1,
+      deletedAt: p.deleted_at ? new Date(p.deleted_at).toISOString() : null,
+      variants: variantsByProd[p.id] || [],
+    };
+  };
+
+  const products = prodRows.filter((p) => !p.deleted_at).map(mapProduct);
+  const trashedProducts = prodRows.filter((p) => p.deleted_at).map(mapProduct);
+
+  const [mediaRows] = await pool.query('SELECT * FROM media_library ORDER BY created_at DESC');
+  const [revRows] = await pool.query('SELECT * FROM reviews ORDER BY created_at DESC');
+  const [faqRows] = await pool.query('SELECT * FROM faqs ORDER BY sort_order ASC, created_at ASC');
+  const [invRows] = await pool.query('SELECT * FROM invoices ORDER BY created_at DESC');
+  const [invItemRows] = await pool.query('SELECT * FROM invoice_items');
+
+  const itemsByInv = {};
+  for (const it of invItemRows) {
+    if (!itemsByInv[it.invoice_id]) itemsByInv[it.invoice_id] = [];
+    itemsByInv[it.invoice_id].push({
+      name: it.product_name,
+      variantLabel: it.weight_label,
+      quantity: it.quantity,
+      price: Number(it.unit_price),
+    });
+  }
+
+  return {
+    products,
+    trashedProducts,
+    categories: catRows.map((c) => ({
+      id: c.id,
+      name: c.name,
+      tamil: c.tamil_name || '',
+      description: c.description || '',
+    })),
+    mediaLibrary: mediaRows.map((m) => ({ id: m.id, name: m.name, url: m.image_url })),
+    reviews: revRows.map((r) => ({
+      id: r.id,
+      author: r.author_name,
+      product: r.product_name,
+      rating: r.rating,
+      quote: r.quote,
+    })),
+    faqs: faqRows.map((f) => ({ id: f.id, q: f.question, a: f.answer })),
+    invoices: invRows.map((inv) => ({
+      id: inv.id,
+      invoiceNumber: inv.invoice_number,
+      createdAt: inv.created_at,
+      customerName: inv.customer_name,
+      customerPhone: inv.customer_phone,
+      customerAddress: inv.customer_address,
+      paymentMethod: inv.payment_method,
+      paymentId: inv.payment_ref,
+      status: inv.payment_status,
+      subtotal: Number(inv.subtotal),
+      deliveryFee: Number(inv.delivery_fee),
+      total: Number(inv.total),
+      items: itemsByInv[inv.id] || [],
+    })),
+  };
+}
+
+const app = express();
+app.use(cors());
+app.use(express.json({ limit: '25mb' }));
+
+app.get('/api/health', (_req, res) => res.json({ ok: true, db: DB_CONFIG.database }));
+
+app.get('/api/store', async (_req, res) => {
+  try {
+    res.json(await fetchFullStore());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Products CRUD
+async function upsertProductInDb(p) {
+  const [cats] = await pool.query('SELECT id FROM categories WHERE name = ? LIMIT 1', [p.category]);
+  const catId = cats[0]?.id || slugify(p.category || 'oils-ghee');
+
+  await pool.query(
+    `INSERT INTO products (id, slug, name, tamil_name, category_id, image_url, gallery_json, shelf_life, storage_note, rating, review_count)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE
+       name = VALUES(name),
+       tamil_name = VALUES(tamil_name),
+       category_id = VALUES(category_id),
+       image_url = VALUES(image_url),
+       gallery_json = VALUES(gallery_json),
+       shelf_life = VALUES(shelf_life),
+       storage_note = VALUES(storage_note)`,
+    [
+      p.id,
+      p.slug || slugify(p.name),
+      p.name,
+      p.tamilName || '',
+      catId,
+      p.image || '/images/products/groundnut-oil-1.jpg',
+      JSON.stringify(p.gallery || [p.image]),
+      p.shelfLife || '9 months from packaging',
+      p.storage || '',
+      p.rating || 5,
+      p.reviewCount || 1,
+    ]
+  );
+
+  await pool.query('DELETE FROM product_variants WHERE product_id = ?', [p.id]);
+  const variants = p.variants || [];
+  for (let i = 0; i < variants.length; i++) {
+    const v = variants[i];
+    await pool.query(
+      'INSERT INTO product_variants (id, product_id, weight_label, price, unit_note, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
+      [v.id || `${p.id}-v-${i}`, p.id, v.label, Number(v.price) || 0, v.unitNote || '', i]
+    );
+  }
+}
+
+app.post('/api/products', async (req, res) => {
+  try {
+    await upsertProductInDb(req.body);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/products/bulk', async (req, res) => {
+  try {
+    const list = Array.isArray(req.body?.products) ? req.body.products : [];
+    for (const p of list) {
+      await upsertProductInDb(p);
+    }
+    res.json({ ok: true, count: list.length });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/products/:id', async (req, res) => {
+  try {
+    await upsertProductInDb({ ...req.body, id: req.params.id });
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/products/:id', async (req, res) => {
+  try {
+    await pool.query('UPDATE products SET deleted_at = NOW() WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/products/:id/restore', async (req, res) => {
+  try {
+    await pool.query('UPDATE products SET deleted_at = NULL WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/products/:id/permanent', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM products WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/trash', async (_req, res) => {
+  try {
+    await pool.query('DELETE FROM products WHERE deleted_at IS NOT NULL');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Categories
+app.post('/api/categories', async (req, res) => {
+  try {
+    const { id, name, tamil, description } = req.body;
+    await pool.query(
+      'INSERT INTO categories (id, name, tamil_name, description) VALUES (?, ?, ?, ?)',
+      [id || slugify(name), name, tamil || '', description || '']
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/categories/:id', async (req, res) => {
+  try {
+    const { name, tamil, description } = req.body;
+    await pool.query(
+      'UPDATE categories SET name = ?, tamil_name = ?, description = ? WHERE id = ?',
+      [name, tamil || '', description || '', req.params.id]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/categories/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM categories WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Reviews
+app.post('/api/reviews', async (req, res) => {
+  try {
+    const { id, author, product, rating, quote } = req.body;
+    await pool.query(
+      'INSERT INTO reviews (id, author_name, product_name, rating, quote) VALUES (?, ?, ?, ?, ?)',
+      [id, author, product || 'Agamagil', rating || 5, quote]
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/reviews/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM reviews WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// FAQs
+app.post('/api/faqs', async (req, res) => {
+  try {
+    const { id, q, a } = req.body;
+    await pool.query('INSERT INTO faqs (id, question, answer) VALUES (?, ?, ?)', [id, q, a]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.put('/api/faqs/:id', async (req, res) => {
+  try {
+    const { q, a } = req.body;
+    await pool.query('UPDATE faqs SET question = ?, answer = ? WHERE id = ?', [q, a, req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/faqs/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM faqs WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Media Library
+app.post('/api/media', async (req, res) => {
+  try {
+    const list = Array.isArray(req.body?.images) ? req.body.images : [];
+    for (const img of list) {
+      await pool.query('INSERT IGNORE INTO media_library (id, name, image_url) VALUES (?, ?, ?)', [
+        img.id,
+        img.name,
+        img.url,
+      ]);
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/media/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM media_library WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Invoices
+app.post('/api/invoices', async (req, res) => {
+  try {
+    const inv = req.body;
+    await pool.query(
+      `INSERT INTO invoices
+        (id, invoice_number, customer_name, customer_phone, customer_address, payment_method, payment_ref, payment_status, subtotal, delivery_fee, total)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        inv.id,
+        inv.invoiceNumber,
+        inv.customerName || 'Customer',
+        inv.customerPhone || '',
+        inv.customerAddress || '',
+        inv.paymentMethod || 'Razorpay',
+        inv.paymentId || '',
+        inv.status || 'Paid',
+        Number(inv.subtotal) || 0,
+        Number(inv.deliveryFee) || 0,
+        Number(inv.total) || 0,
+      ]
+    );
+    for (const it of inv.items || []) {
+      await pool.query(
+        'INSERT INTO invoice_items (invoice_id, product_name, weight_label, quantity, unit_price) VALUES (?, ?, ?, ?, ?)',
+        [inv.id, it.name, it.variantLabel || '', Number(it.quantity) || 1, Number(it.price) || 0]
+      );
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/invoices/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM invoices WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+initDatabase()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Agamagil MySQL API running on http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('MySQL connection failed:', err.message);
+    process.exit(1);
+  });

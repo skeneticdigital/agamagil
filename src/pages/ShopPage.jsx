@@ -2,16 +2,13 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Search, X } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import {
-  CATEGORY_META,
-  PRODUCT_CATEGORIES,
-  SAMPLE_PRODUCTS,
-  getDefaultVariant,
-} from '../data/products';
+import { CATEGORY_META, getDefaultVariant } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import { useReviews } from '../context/ReviewContext';
 import './ShopPage.css';
 
 export default function ShopPage() {
+  const { products: SAMPLE_PRODUCTS, categoryNames: PRODUCT_CATEGORIES } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const [sortBy, setSortBy] = useState('featured');
   const [searchQuery, setSearchQuery] = useState('');

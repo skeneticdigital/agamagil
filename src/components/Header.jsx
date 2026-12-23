@@ -8,8 +8,7 @@ import './Header.css';
 
 const HEADER_NAV = [
   { label: 'Home', to: '/', end: true },
-  { label: 'Shop', to: '/shop', isPill: true },
-  { label: 'Education', to: '/education' },
+  { label: 'Shop', to: '/shop' },
   { label: 'About Us', to: '/about' },
   { label: 'Contact Us', to: '/contact' },
 ];
@@ -21,7 +20,6 @@ const DRAWER_NAV = [
   { label: 'Spices', to: '/shop?category=Spices' },
   { label: 'Masala Powders', to: '/shop?category=Masala+Powders' },
   { label: 'Nuts & Dry Fruits', to: '/shop?category=Nuts+%26+Dry+Fruits' },
-  { label: 'Education', to: '/education' },
   { label: 'About Us', to: '/about' },
   { label: 'Contact Us', to: '/contact' },
 ];

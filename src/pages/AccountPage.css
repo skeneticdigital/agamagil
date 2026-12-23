@@ -31,6 +31,70 @@
 
 .account-form__input {
   background-color: var(--color-bg-main);
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out);
+}
+
+.account-form__input.is-valid {
+  border-color: #2e7d32;
+  background-color: rgba(46, 125, 50, 0.06);
+  padding-right: 2.5rem;
+}
+
+.account-form__input.is-invalid {
+  border-color: #c62828;
+  background-color: rgba(198, 40, 40, 0.03);
+}
+
+.account-input-wrap {
+  position: relative;
+}
+
+.account-input-check {
+  position: absolute;
+  top: 50%;
+  right: 0.85rem;
+  transform: translateY(-50%);
+  color: #2e7d32;
+  display: inline-flex;
+  align-items: center;
+}
+
+.field-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.field-alert--error {
+  color: #c62828;
+}
+
+.password-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.95rem;
+  margin-top: 0.55rem;
+}
+
+.password-rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.password-rule.is-unmet {
+  color: #c62828;
+}
+
+.password-rule.is-met {
+  color: #2e7d32;
 }
 
 .account-form__label-row {
@@ -75,6 +139,12 @@
 
 .account-password-wrap__toggle:hover {
   color: var(--color-primary);
+}
+
+.account-form__optional {
+  font-weight: 400;
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
 }
 
 .account-form__submit {
