@@ -146,10 +146,22 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 
+.product-card__price-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.product-card__price-prefix {
+  font-size: 0.7rem;
+  color: var(--color-text-secondary);
+  line-height: 1.2;
+}
+
 .product-card__price {
-  font-size: 1.05rem;
-  font-weight: 500;
-  color: var(--color-primary);
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--color-forest);
 }
 
 .product-card__cta {

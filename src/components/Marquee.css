@@ -1,8 +1,8 @@
 .marquee-band {
   width: 100%;
-  background-color: var(--color-primary);
-  color: var(--color-surface);
-  border-block: 1px solid rgba(231, 183, 135, 0.25);
+  background-color: var(--color-surface);
+  color: var(--color-forest);
+  border-block: 1px solid var(--color-border);
   overflow: hidden;
   user-select: none;
 }
@@ -10,7 +10,7 @@
 .marquee-band__viewport {
   width: 100%;
   overflow: hidden;
-  padding-block: 0.85rem;
+  padding-block: 0.72rem;
 }
 
 .marquee-band__track {
@@ -35,12 +35,11 @@
   align-items: center;
   gap: 1.75rem;
   padding-right: 1.75rem;
-  font-family: var(--font-body);
-  font-size: 0.76rem;
-  font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-surface);
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  color: var(--color-forest);
   white-space: nowrap;
 }
 
@@ -48,17 +47,17 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background-color: var(--color-promo-soft);
+  background-color: var(--color-accent);
   flex-shrink: 0;
 }
 
 @media (max-width: 600px) {
   .marquee-band__viewport {
-    padding-block: 0.72rem;
+    padding-block: 0.62rem;
   }
 
   .marquee-band__item {
-    font-size: 0.71rem;
+    font-size: 0.85rem;
     gap: 1.25rem;
     padding-right: 1.25rem;
   }

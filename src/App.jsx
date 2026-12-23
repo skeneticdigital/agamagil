@@ -3,6 +3,7 @@ import { CartProvider } from './context/CartContext';
 import { WishlistProvider } from './context/WishlistContext';
 import { ReviewProvider } from './context/ReviewContext';
 import ScrollToTop from './components/ScrollToTop';
+import AnnouncementBar from './components/AnnouncementBar';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
@@ -28,6 +29,7 @@ export default function App() {
         <WishlistProvider>
           <ReviewProvider>
             <ScrollToTop />
+            <AnnouncementBar />
             <Header />
             <main id="main-content">
               <Routes>

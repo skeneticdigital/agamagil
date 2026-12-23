@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import Hero from '../components/Hero';
 import Marquee from '../components/Marquee';
+import CategoryStrip from '../components/CategoryStrip';
 import ProductCard from '../components/ProductCard';
 import { PRODUCT_CATEGORIES, SAMPLE_PRODUCTS } from '../data/products';
 import { IMAGES } from '../config/images';
@@ -43,8 +44,11 @@ export default function HomePage() {
       {/* 1. Full-Bleed Editorial Hero Banner (No Marquee Above) */}
       <Hero />
 
-      {/* 2. Marquee Immediately Below Hero */}
+      {/* 2. Subtle Cream Marquee Immediately Below Hero */}
       <Marquee />
+
+      {/* 3. Horizontal Shop by Category Strip */}
+      <CategoryStrip />
 
       {/* 3. Pantry Collection Showcase With Clean Category Tabs */}
       <section className="section home-products" aria-labelledby="home-products-heading">

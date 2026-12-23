@@ -86,6 +86,7 @@ export default function ProductCard({ product, showDescription = true }) {
 
         <div className="product-card__footer">
           <div className="product-card__price-group">
+            <span className="product-card__price-prefix">Starts at</span>
             <span className="product-card__price tabular-nums">
               {formatPrice(defaultVariant.price)}
             </span>

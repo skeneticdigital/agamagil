@@ -1,6 +1,7 @@
 /* ==========================================================================
-   AGAMAGIL — Design Tokens & Brand Identity System
-   Centralized color variables, typography scale, spacing, and layout rules.
+   AGAMAGIL — Refined Brand Design Tokens
+   Balanced harmony of Dusty Peach, Warm Cream, Dark Forest Green,
+   Deep Natural Brown, Soft Beige, and Subtle Golden Accents.
    ========================================================================== */
 
 /*
@@ -15,37 +16,36 @@
   font-style: normal;
   font-display: swap;
 }
-
-@font-face {
-  font-family: 'Sont';
-  src: url('/fonts/Sont-Medium.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
 */
 
 :root {
-  /* Exact Brand Color Palette */
-  --color-bg-main: #fae7d9;
-  --color-primary: #6d2e03;
-  --color-surface: #fdf4e3;
-  --color-bg-warm: #f0cead;
-  --color-text-secondary: #6b442e;
-  --color-border: #e7b787;
-  --color-accent: #bc7e41;
-  --color-promo: #eda31e;
-  --color-promo-soft: #fad264;
-  --color-nature: #808403;
+  /* Primary Warm Backgrounds */
+  --color-bg-main: #fae7d9;       /* Dusty peach main background */
+  --color-surface: #fdf4e3;       /* Warm cream secondary surface */
+  --color-bg-warm: #f0cead;       /* Soft beige highlight bands */
 
-  /* Translucent Tints Derived Strictly From Brand Palette */
+  /* Forest Green Secondary Brand Palette */
+  --color-forest: #123b2a;        /* Primary dark forest green */
+  --color-forest-deep: #0d3324;   /* Deep forest green hover / anchor */
+  --color-forest-soft: #e5ebdd;   /* Soft sage tint */
+  --color-nature: #808403;        /* Muted olive accent */
+
+  /* Deep Natural Brown & Warm Accents */
+  --color-primary: #123b2a;       /* Main headings, CTAs, active controls */
+  --color-brown: #6d2e03;         /* Deep natural brown brand accent */
+  --color-text-secondary: #6b442e;/* Warm readable body text */
+  --color-border: #e7b787;        /* Warm hairline borders */
+  --color-accent: #bc7e41;        /* Subtle caramel eyebrow / hover accent */
+  --color-promo: #eda31e;         /* Star ratings & warm gold highlight */
+  --color-promo-soft: #fad264;    /* Soft golden highlight */
+
+  /* Translucent Tints Derived Strictly From Palette */
   --color-border-subtle: rgba(231, 183, 135, 0.55);
-  --color-border-strong: rgba(109, 46, 3, 0.32);
-  --color-primary-tint: rgba(109, 46, 3, 0.06);
+  --color-forest-border: rgba(18, 59, 42, 0.24);
+  --color-forest-tint: rgba(18, 59, 42, 0.06);
   --color-warm-tint: rgba(240, 206, 173, 0.42);
   --color-nature-tint: rgba(128, 132, 3, 0.1);
-  --color-promo-tint: rgba(250, 210, 100, 0.25);
-  --color-overlay: rgba(109, 46, 3, 0.36);
+  --color-overlay: rgba(13, 51, 36, 0.4);
 
   /* Typography Families */
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
@@ -69,13 +69,13 @@
   --container-narrow: 820px;
   --gutter: clamp(1.25rem, 4vw, 3rem);
   --section-py: clamp(3.5rem, 6.5vw, 5.75rem);
-  --header-height-desktop: 90px;
-  --header-height-mobile: 74px;
+  --header-height-desktop: 88px;
+  --header-height-mobile: 72px;
 
-  /* Crisp, Disciplined Radii (No Excessive Rounded Cards) */
+  /* Crisp, Disciplined Radii */
   --radius-xs: 3px;
   --radius-sm: 6px;
-  --radius-md: 8px;
+  --radius-md: 10px;
   --radius-pill: 999px;
 
   /* Smooth, Unobtrusive Transitions */

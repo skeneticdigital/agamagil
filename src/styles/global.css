@@ -201,13 +201,14 @@ p {
 }
 
 .btn-primary {
-  background-color: var(--color-primary);
+  background-color: var(--color-forest);
   color: var(--color-surface);
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--color-forest);
 }
 
 .btn-primary:hover {
-  filter: brightness(0.9);
+  background-color: var(--color-forest-deep);
+  border-color: var(--color-forest-deep);
 }
 
 .btn-primary:active {
@@ -216,12 +217,12 @@ p {
 
 .btn-secondary {
   background-color: transparent;
-  color: var(--color-primary);
-  border: 1px solid var(--color-primary);
+  color: var(--color-forest);
+  border: 1px solid var(--color-forest);
 }
 
 .btn-secondary:hover {
-  background-color: var(--color-primary);
+  background-color: var(--color-forest);
   color: var(--color-surface);
 }
 

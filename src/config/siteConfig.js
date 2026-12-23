@@ -19,13 +19,22 @@ export const siteConfig = {
   },
 
   /**
-   * Sample marquee items — displayed strictly BELOW the Hero section.
+   * Top dark-green announcement bar messages — displayed ABOVE the Header.
+   */
+  announcementItems: [
+    { icon: 'truck', text: 'Free Shipping Above ₹999' },
+    { icon: 'leaf', text: 'No Added Colours & Preservatives' },
+    { icon: 'shield', text: 'Carefully Selected Quality Products' },
+    { icon: 'sparkles', text: 'Premium Quality for Everyday Living' },
+  ],
+
+  /**
+   * Below-hero subtle brand marquee items — displayed strictly BELOW the Hero.
    */
   marqueeItems: [
     'Crafted in Small Batches',
     '100% Natural & Unadulterated',
     'Traditional Preparation Methods',
-    'No Added Colours or Preservatives',
     'The True Taste of Nature',
     'Thoughtfully Sourced Ingredients',
   ],
