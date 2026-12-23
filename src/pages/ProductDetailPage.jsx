@@ -51,7 +51,7 @@ export default function ProductDetailPage() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [justAdded, setJustAdded] = useState(false);
-  const [openAccordion, setOpenAccordion] = useState('description');
+  const [openAccordion, setOpenAccordion] = useState('ingredients');
   const [pinCode, setPinCode] = useState('');
   const [pinMessage, setPinMessage] = useState('');
 
@@ -200,8 +200,6 @@ export default function ProductDetailPage() {
                 </a>
               </div>
 
-              <p className="pdp-lead">{product.shortDescription}</p>
-
               {/* Variant Selector Cards (Matching GetPured's Clean Radio Cards) */}
               <div className="pdp-variants" role="radiogroup" aria-label="Select pack size">
                 {product.variants.map((variant) => {
@@ -341,32 +339,10 @@ export default function ProductDetailPage() {
                   <button
                     type="button"
                     className="pdp-accordion__trigger"
-                    aria-expanded={openAccordion === 'description'}
-                    onClick={() => toggleAccordion('description')}
-                  >
-                    <span>Description & Craft</span>
-                    <ChevronDown
-                      size={17}
-                      strokeWidth={1.6}
-                      className={openAccordion === 'description' ? 'is-open' : ''}
-                    />
-                  </button>
-                  {openAccordion === 'description' && (
-                    <div className="pdp-accordion__panel">
-                      <p>{product.fullDescription}</p>
-                      <p className="pdp-accordion__note">{product.details.originNote}</p>
-                    </div>
-                  )}
-                </div>
-
-                <div className="pdp-accordion">
-                  <button
-                    type="button"
-                    className="pdp-accordion__trigger"
                     aria-expanded={openAccordion === 'ingredients'}
                     onClick={() => toggleAccordion('ingredients')}
                   >
-                    <span>Ingredients & Storage</span>
+                    <span>Ingredients &amp; Storage</span>
                     <ChevronDown
                       size={17}
                       strokeWidth={1.6}

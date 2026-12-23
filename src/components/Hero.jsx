@@ -1,67 +1,135 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { IMAGES } from '../config/images';
 import { siteConfig } from '../config/siteConfig';
 import './Hero.css';
 
+const SLIDE_DURATION_MS = 5500;
+
+const HERO_SLIDES = [
+  {
+    id: 'oils-ghee',
+    segLabel: 'Oils & Ghee',
+    eyebrow: `${siteConfig.brand.taglineTamil} · ${siteConfig.brand.taglineEnglish}`,
+    title: 'Pure food staples for a healthier home.',
+    subtitle:
+      'Wood-pressed groundnut, coconut & sesame oils alongside traditional Kangeyam ghee — crafted without shortcuts.',
+    ctaLabel: 'Shop Oils & Ghee',
+    ctaTo: '/shop?category=Oils+%26+Ghee',
+    image: IMAGES.hero.main,
+  },
+  {
+    id: 'spices-masalas',
+    segLabel: 'Spices & Masalas',
+    eyebrow: 'Whole Spices · Small-Batch Ground',
+    title: 'Whole spices, milled slow to keep their soul.',
+    subtitle:
+      'From sun-cured Erode turmeric and Tellicherry pepper to home-style sambar and rasam powders with zero added dyes.',
+    ctaLabel: 'Explore Spices',
+    ctaTo: '/shop?category=Spices',
+    image: IMAGES.about.craft,
+  },
+  {
+    id: 'nuts-dry-fruits',
+    segLabel: 'Nuts & Dry Fruits',
+    eyebrow: 'Hand-Graded · Unbleached & Natural',
+    title: 'Everyday kitchen essentials, nothing hidden.',
+    subtitle:
+      'Explore all 34 honest pantry staples across Oils & Ghee, Spices, Masala Powders, and Nuts & Dry Fruits.',
+    ctaLabel: 'Shop All Essentials',
+    ctaTo: '/shop',
+    image: IMAGES.products.turmeric.gallery[4],
+  },
+];
+
 export default function Hero() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused) return undefined;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, SLIDE_DURATION_MS);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
+  const currentSlide = HERO_SLIDES[activeIndex];
+
   return (
-    <section className="hero-banner" aria-label="Agamagil showcase">
-      <div className="hero-banner__bg" aria-hidden="true">
-        <img
-          src={IMAGES.hero.main}
-          alt=""
-          className="hero-banner__img"
-          fetchPriority="high"
-        />
-        <div className="hero-banner__scrim" />
+    <section
+      className="hero-carousel"
+      aria-label="Agamagil featured showcase"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {/* Background Slides with Smooth Cross-Fade */}
+      <div className="hero-carousel__slides" aria-hidden="true">
+        {HERO_SLIDES.map((slide, idx) => (
+          <div
+            key={slide.id}
+            className={`hero-carousel__slide ${idx === activeIndex ? 'is-active' : ''}`}
+          >
+            <img
+              src={slide.image}
+              alt=""
+              className="hero-carousel__img"
+              fetchPriority={idx === 0 ? 'high' : 'auto'}
+            />
+          </div>
+        ))}
+        <div className="hero-carousel__scrim" />
       </div>
 
-      <div className="container hero-banner__inner">
-        <div className="hero-banner__content">
-          <p className="hero-banner__eyebrow">
-            <span className="hero-banner__tamil">{siteConfig.brand.taglineTamil}</span>
-            <span className="hero-banner__dot" aria-hidden="true" />
-            <span>{siteConfig.brand.taglineEnglish}</span>
-          </p>
+      {/* Foreground Editorial Content */}
+      <div className="container hero-carousel__inner">
+        <div className="hero-carousel__content" key={currentSlide.id}>
+          <p className="hero-carousel__eyebrow">{currentSlide.eyebrow}</p>
+          <h1 className="hero-carousel__title">{currentSlide.title}</h1>
+          <p className="hero-carousel__lead">{currentSlide.subtitle}</p>
 
-          <h1 className="hero-banner__title">
-            Honest food, left the way nature made it.
-          </h1>
-
-          <p className="hero-banner__lead">
-            Small-batch bilona ghee, wood-pressed oils, and slow-ground heritage
-            spices — crafted patiently for everyday family cooking.
-          </p>
-
-          <div className="hero-banner__actions">
-            <Link to="/shop" className="btn hero-banner__btn-primary">
-              <span>Shop Collection</span>
+          <div className="hero-carousel__actions">
+            <Link to={currentSlide.ctaTo} className="btn hero-carousel__cta">
+              <span>{currentSlide.ctaLabel}</span>
               <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
             </Link>
-            <Link to="/education" className="btn hero-banner__btn-ghost">
+            <Link to="/education" className="btn hero-carousel__ghost">
               Purity Guide
             </Link>
           </div>
         </div>
 
-        <div className="hero-banner__categories" aria-label="Browse by category">
-          <Link to="/shop?category=Oils+%26+Ghee" className="hero-banner__cat-link">
-            <span>01</span>
-            <strong>Oils &amp; Ghee</strong>
-          </Link>
-          <Link to="/shop?category=Spices" className="hero-banner__cat-link">
-            <span>02</span>
-            <strong>Spices</strong>
-          </Link>
-          <Link to="/shop?category=Masala+Powders" className="hero-banner__cat-link">
-            <span>03</span>
-            <strong>Masala Powders</strong>
-          </Link>
-          <Link to="/shop?category=Nuts+%26+Dry+Fruits" className="hero-banner__cat-link">
-            <span>04</span>
-            <strong>Nuts &amp; Dry Fruits</strong>
-          </Link>
+        {/* GetPured-Style Interactive Multi-Segment Progress Bar (hero__seg) */}
+        <div className="hero__segs" role="tablist" aria-label="Hero slides">
+          {HERO_SLIDES.map((slide, idx) => {
+            const isActive = idx === activeIndex;
+            const isPast = idx < activeIndex;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={`Slide ${idx + 1}: ${slide.segLabel}`}
+                className={`hero__seg ${isActive ? 'is-active' : ''} ${
+                  isPast ? 'is-past' : ''
+                } ${paused ? 'is-paused' : ''}`.trim()}
+                onClick={() => setActiveIndex(idx)}
+              >
+                <span className="hero__seg-meta">
+                  <span className="hero__seg-num tabular-nums">0{idx + 1}</span>
+                  <span className="hero__seg-label">{slide.segLabel}</span>
+                </span>
+                <span className="hero__seg-track" aria-hidden="true">
+                  <span
+                    className="hero__seg-fill"
+                    style={{ animationDuration: `${SLIDE_DURATION_MS}ms` }}
+                  />
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>

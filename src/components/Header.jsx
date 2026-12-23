@@ -24,6 +24,8 @@ export default function Header() {
   const { itemCount } = useCart();
   const { count: wishlistCount } = useWishlist();
   const location = useLocation();
+  const isHome = location.pathname === '/';
+  const isTransparent = isHome && !isScrolled;
 
   useEffect(() => {
     setMenuOpen(false);
@@ -56,7 +58,11 @@ export default function Header() {
 
   return (
     <>
-      <header className={`site-header ${isScrolled ? 'site-header--scrolled' : ''}`}>
+      <header
+        className={`site-header ${isTransparent ? 'site-header--overlay' : ''} ${
+          isScrolled ? 'site-header--scrolled' : ''
+        }`.trim()}
+      >
         <div className="container site-header__inner">
           {/* Left: Bordered 3-Line Menu Trigger + Bordered Shop Box Only */}
           <div className="site-header__left">
