@@ -46,17 +46,21 @@ export default function Hero() {
         </div>
 
         <div className="hero-banner__categories" aria-label="Browse by category">
-          <Link to="/shop?category=Ghee" className="hero-banner__cat-link">
+          <Link to="/shop?category=Oils+%26+Ghee" className="hero-banner__cat-link">
             <span>01</span>
-            <strong>Bilona Ghee</strong>
-          </Link>
-          <Link to="/shop?category=Oils" className="hero-banner__cat-link">
-            <span>02</span>
-            <strong>Wood-Pressed Oils</strong>
+            <strong>Oils &amp; Ghee</strong>
           </Link>
           <Link to="/shop?category=Spices" className="hero-banner__cat-link">
+            <span>02</span>
+            <strong>Spices</strong>
+          </Link>
+          <Link to="/shop?category=Masala+Powders" className="hero-banner__cat-link">
             <span>03</span>
-            <strong>Slow-Ground Spices</strong>
+            <strong>Masala Powders</strong>
+          </Link>
+          <Link to="/shop?category=Nuts+%26+Dry+Fruits" className="hero-banner__cat-link">
+            <span>04</span>
+            <strong>Nuts &amp; Dry Fruits</strong>
           </Link>
         </div>
       </div>

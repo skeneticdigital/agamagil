@@ -9,9 +9,10 @@ import './Header.css';
 const DRAWER_NAV = [
   { label: 'Home', to: '/', end: true },
   { label: 'Shop', to: '/shop' },
-  { label: 'Ghee', to: '/shop?category=Ghee' },
-  { label: 'Oils', to: '/shop?category=Oils' },
+  { label: 'Oils & Ghee', to: '/shop?category=Oils+%26+Ghee' },
   { label: 'Spices', to: '/shop?category=Spices' },
+  { label: 'Masala Powders', to: '/shop?category=Masala+Powders' },
+  { label: 'Nuts & Dry Fruits', to: '/shop?category=Nuts+%26+Dry+Fruits' },
   { label: 'Education', to: '/education' },
   { label: 'About Us', to: '/about' },
   { label: 'Contact Us', to: '/contact' },

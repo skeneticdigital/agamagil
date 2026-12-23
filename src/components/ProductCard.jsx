@@ -67,6 +67,9 @@ export default function ProductCard({ product, showDescription = true }) {
         <h3 className="product-card__title">
           <Link to={`/product/${product.slug}`}>{product.name}</Link>
         </h3>
+        {product.tamilName && (
+          <p className="product-card__tamil">{product.tamilName}</p>
+        )}
 
         <div className="product-card__rating">
           <StarRating value={stats.average} size={14} />

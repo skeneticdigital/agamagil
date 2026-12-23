@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Search, X } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import {
+  CATEGORY_META,
   PRODUCT_CATEGORIES,
   SAMPLE_PRODUCTS,
   getDefaultVariant,
@@ -12,6 +14,7 @@ import './ShopPage.css';
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [sortBy, setSortBy] = useState('featured');
+  const [searchQuery, setSearchQuery] = useState('');
   const { getReviewStats } = useReviews();
 
   const rawCategory = searchParams.get('category') || 'All';
@@ -28,10 +31,20 @@ export default function ShopPage() {
   };
 
   const filteredAndSortedProducts = useMemo(() => {
-    const base =
+    const q = searchQuery.trim().toLowerCase();
+    let base =
       activeCategory === 'All'
         ? [...SAMPLE_PRODUCTS]
         : SAMPLE_PRODUCTS.filter((p) => p.category === activeCategory);
+
+    if (q) {
+      base = base.filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          (p.tamilName && p.tamilName.toLowerCase().includes(q)) ||
+          p.category.toLowerCase().includes(q)
+      );
+    }
 
     if (sortBy === 'price-asc') {
       return base.sort(
@@ -49,7 +62,9 @@ export default function ShopPage() {
       );
     }
     return base;
-  }, [activeCategory, sortBy, getReviewStats]);
+  }, [activeCategory, searchQuery, sortBy, getReviewStats]);
+
+  const activeMeta = CATEGORY_META[activeCategory];
 
   return (
     <div className="page-enter">
@@ -64,16 +79,18 @@ export default function ShopPage() {
           </nav>
 
           <div className="shop-header__intro">
-            <span className="eyebrow">Agamagil Pantry</span>
+            <span className="eyebrow">
+              {activeMeta ? activeMeta.tamil : 'Agamagil Product Catalogue'}
+            </span>
             <h1 className="shop-header__title">
               {activeCategory === 'All'
                 ? 'Shop All Essentials'
-                : `${activeCategory} Collection`}
+                : activeCategory}
             </h1>
             <p className="shop-header__subtitle">
-              Unadulterated kitchen staples prepared in small batches with traditional
-              care. Select any product to explore size options, details, and customer
-              reviews.
+              {activeMeta
+                ? activeMeta.description
+                : `Explore all ${SAMPLE_PRODUCTS.length} natural kitchen essentials across 4 categories — Oils & Ghee, Spices, Masala Powders, and Nuts & Dry Fruits.`}
             </p>
           </div>
         </div>
@@ -104,36 +121,79 @@ export default function ShopPage() {
                   );
                 })}
               </div>
-
-              <p className="shop-toolbar__count tabular-nums">
-                Showing {filteredAndSortedProducts.length}{' '}
-                {filteredAndSortedProducts.length === 1 ? 'product' : 'products'}
-              </p>
             </div>
 
-            <div className="shop-toolbar__sort">
-              <label htmlFor="shop-sort-select" className="shop-toolbar__label">
-                Sort by
-              </label>
-              <select
-                id="shop-sort-select"
-                className="form-select shop-toolbar__select"
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
+            <div className="shop-toolbar__controls">
+              <div className="shop-search">
+                <Search size={15} strokeWidth={1.7} className="shop-search__icon" aria-hidden="true" />
+                <label htmlFor="shop-search-input" className="sr-only">
+                  Search products
+                </label>
+                <input
+                  id="shop-search-input"
+                  type="text"
+                  className="form-input shop-search__input"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products..."
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="shop-search__clear"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                  >
+                    <X size={14} strokeWidth={1.8} />
+                  </button>
+                )}
+              </div>
+
+              <div className="shop-toolbar__sort">
+                <label htmlFor="shop-sort-select" className="shop-toolbar__label">
+                  Sort by
+                </label>
+                <select
+                  id="shop-sort-select"
+                  className="form-select shop-toolbar__select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                >
+                  <option value="featured">Featured</option>
+                  <option value="price-asc">Price: Low to High</option>
+                  <option value="price-desc">Price: High to Low</option>
+                  <option value="rating-desc">Highest Rated</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <p className="shop-count-line tabular-nums">
+            Showing {filteredAndSortedProducts.length} of {SAMPLE_PRODUCTS.length}{' '}
+            products
+          </p>
+
+          {filteredAndSortedProducts.length === 0 ? (
+            <div className="shop-empty">
+              <p>No products matched “{searchQuery}”.</p>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setSearchQuery('');
+                  handleCategoryChange('All');
+                }}
               >
-                <option value="featured">Featured</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-                <option value="rating-desc">Highest Rated</option>
-              </select>
+                Show All {SAMPLE_PRODUCTS.length} Products
+              </button>
             </div>
-          </div>
-
-          <div className="products-grid">
-            {filteredAndSortedProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          ) : (
+            <div className="products-grid">
+              {filteredAndSortedProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </div>

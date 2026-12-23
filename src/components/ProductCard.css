@@ -108,6 +108,13 @@
   color: var(--color-accent);
 }
 
+.product-card__tamil {
+  margin-top: 0.2rem;
+  font-family: var(--font-tamil);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
 .product-card__rating {
   display: flex;
   align-items: center;
