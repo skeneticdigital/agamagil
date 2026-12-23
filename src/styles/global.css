@@ -375,6 +375,21 @@ p {
   }
 }
 
+/* Smooth Scroll-Reveal Section Animation */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 680ms var(--ease-out),
+    transform 680ms var(--ease-out);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 /* Continuous Marquee Animation */
 @keyframes marqueeScroll {
   from {

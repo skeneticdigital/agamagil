@@ -144,10 +144,11 @@
 }
 
 .site-footer__bottom-inner {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1.25rem;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
 }
 
 .site-footer__copyright {

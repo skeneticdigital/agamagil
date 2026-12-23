@@ -154,7 +154,7 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Bottom Footer Bar: Copyright | Legal Links | Skenetic Digital Credit */}
+      {/* Bottom Footer Bar: Copyright | Legal Links */}
       <div className="site-footer__bottom">
         <div className="container site-footer__bottom-inner">
           <p className="site-footer__copyright">
@@ -168,18 +168,6 @@ export default function Footer() {
               </Link>
             ))}
           </nav>
-
-          <p className="site-footer__credit">
-            {siteConfig.developerCredit.prefix}{' '}
-            <a
-              href={siteConfig.developerCredit.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="site-footer__credit-link"
-            >
-              {siteConfig.developerCredit.name}
-            </a>
-          </p>
         </div>
       </div>
     </footer>

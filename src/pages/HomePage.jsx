@@ -5,6 +5,7 @@ import Hero from '../components/Hero';
 import Marquee from '../components/Marquee';
 import CategoryStrip from '../components/CategoryStrip';
 import ProductCard from '../components/ProductCard';
+import Reveal from '../components/Reveal';
 import { PRODUCT_CATEGORIES, SAMPLE_PRODUCTS } from '../data/products';
 import { IMAGES } from '../config/images';
 import { siteConfig } from '../config/siteConfig';
@@ -48,10 +49,13 @@ export default function HomePage() {
       <Marquee />
 
       {/* 3. Horizontal Shop by Category Strip */}
-      <CategoryStrip />
+      <Reveal>
+        <CategoryStrip />
+      </Reveal>
 
-      {/* 3. Pantry Collection Showcase With Clean Category Tabs */}
-      <section className="section home-products" aria-labelledby="home-products-heading">
+      {/* 4. Pantry Collection Showcase With Clean Category Tabs */}
+      <Reveal>
+        <section className="section home-products" aria-labelledby="home-products-heading">
         <div className="container">
           <div className="section-header">
             <div>
@@ -101,8 +105,10 @@ export default function HomePage() {
           )}
         </div>
       </section>
+      </Reveal>
 
-      {/* 4. Brand Philosophy & Storytelling Band */}
+      {/* 5. Brand Philosophy & Storytelling Band */}
+      <Reveal>
       <section className="section section-warm home-story" aria-labelledby="home-story-heading">
         <div className="container home-story__grid">
           <div className="home-story__media">
@@ -149,8 +155,10 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      </Reveal>
 
-      {/* 5. Three-Step Craft Process Band */}
+      {/* 6. Three-Step Craft Process Band */}
+      <Reveal>
       <section className="section section-surface home-process" aria-labelledby="home-process-heading">
         <div className="container">
           <div className="section-header-centered">
@@ -171,8 +179,10 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      </Reveal>
 
-      {/* 6. Quiet Brand Closing Invitation */}
+      {/* 7. Quiet Brand Closing Invitation */}
+      <Reveal>
       <section className="section home-closing" aria-label="Explore Agamagil">
         <div className="container-narrow home-closing__inner">
           <p className="home-closing__tamil">{siteConfig.brand.taglineTamil}</p>
@@ -185,6 +195,7 @@ export default function HomePage() {
           </Link>
         </div>
       </section>
+      </Reveal>
     </div>
   );
 }

@@ -6,6 +6,14 @@ import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import './Header.css';
 
+const HEADER_NAV = [
+  { label: 'Home', to: '/', end: true },
+  { label: 'Shop', to: '/shop', isPill: true },
+  { label: 'Education', to: '/education' },
+  { label: 'About Us', to: '/about' },
+  { label: 'Contact Us', to: '/contact' },
+];
+
 const DRAWER_NAV = [
   { label: 'Home', to: '/', end: true },
   { label: 'Shop', to: '/shop' },
@@ -33,7 +41,7 @@ export default function Header() {
 
   useEffect(() => {
     const onScroll = () => {
-      setIsScrolled(window.scrollY > 12);
+      setIsScrolled(window.scrollY > 18);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -64,7 +72,7 @@ export default function Header() {
         }`.trim()}
       >
         <div className="container site-header__inner">
-          {/* Left: Bordered 3-Line Menu Trigger + Bordered Shop Box Only */}
+          {/* Left: Mobile Hamburger + Desktop Brand Logo */}
           <div className="site-header__left">
             <button
               type="button"
@@ -77,26 +85,30 @@ export default function Header() {
               <Menu size={20} strokeWidth={1.7} aria-hidden="true" />
             </button>
 
-            <nav className="site-header__nav-box" aria-label="Primary navigation">
-              <NavLink
-                to="/shop"
-                className={({ isActive }) =>
-                  `site-header__nav-link ${isActive ? 'site-header__nav-link--active' : ''}`
-                }
-              >
-                Shop
-              </NavLink>
-            </nav>
-          </div>
-
-          {/* Center: Exact Horizontally Centered Brand Logo */}
-          <div className="site-header__center">
             <Link to="/" className="site-header__logo-link" aria-label="Agamagil Home">
-              <BrandLogo variant="header" transparent={isTransparent} />
+              <BrandLogo variant="header" />
             </Link>
           </div>
 
-          {/* Right: Minimal Utility Icons (No Individual Backgrounds) */}
+          {/* Center: Full Horizontal Navigation (Matches Reference Screenshot) */}
+          <nav className="site-header__nav" aria-label="Primary navigation">
+            {HEADER_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `site-header__nav-link ${item.isPill ? 'site-header__nav-link--pill' : ''} ${
+                    isActive ? 'site-header__nav-link--active' : ''
+                  }`.trim()
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          {/* Right: Minimal Utility Icons */}
           <div className="site-header__right">
             <Link
               to="/wishlist"
@@ -136,7 +148,7 @@ export default function Header() {
         </div>
       </header>
 
-      {/* Compact Floating Navigation Drawer — Fits Without Vertical Scrolling */}
+      {/* Mobile Navigation Drawer */}
       <div
         className={`nav-drawer-backdrop ${menuOpen ? 'is-open' : ''}`}
         aria-hidden={!menuOpen}
@@ -145,7 +157,7 @@ export default function Header() {
       <aside
         id="site-navigation-drawer"
         className={`nav-drawer ${menuOpen ? 'is-open' : ''}`}
-        aria-label="Site navigation menu"
+        aria-label="Mobile navigation menu"
         aria-hidden={!menuOpen}
       >
         <div className="nav-drawer__top">

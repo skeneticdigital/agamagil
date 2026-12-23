@@ -2,23 +2,18 @@ import { IMAGES } from '../config/images';
 import './BrandLogo.css';
 
 /**
- * Displays the exact original Agamagil brand logo without modifying or stretching it.
- * Uses the alpha-transparent PNG when merged over the Hero banner, and the original
- * logo on the solid #FAE7D9 header/footer surfaces.
+ * Displays the exact original Agamagil brand logo using the lossless
+ * alpha-transparent PNG so it blends seamlessly onto #F1EEE3 and Hero surfaces.
  */
-export default function BrandLogo({
-  variant = 'header',
-  transparent = false,
-  className = '',
-}) {
+export default function BrandLogo({ variant = 'header', className = '' }) {
   return (
     <span className={`brand-logo brand-logo--${variant} ${className}`.trim()}>
       <img
-        src={transparent ? IMAGES.brand.logoTransparent : IMAGES.brand.logoPrimary}
+        src={IMAGES.brand.logoTransparent}
         alt={IMAGES.brand.logoAlt}
         width="1024"
         height="682"
-        className={`brand-logo__img ${transparent ? 'brand-logo__img--transparent' : ''}`.trim()}
+        className="brand-logo__img"
         decoding="async"
       />
     </span>

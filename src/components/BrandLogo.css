@@ -11,47 +11,26 @@
   width: auto;
   max-width: none;
   object-fit: contain;
-  /* Softly feathers only the empty outer margin (artwork sits inside 18%-82% X, 11%-75% Y) */
-  -webkit-mask-image:
-    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent 0%, #000 14%, #000 86%, transparent 100%),
-    linear-gradient(to bottom, transparent 0%, #000 10%, #000 84%, transparent 100%);
-  mask-composite: intersect;
-}
-
-.brand-logo__img--transparent {
-  -webkit-mask-image: none;
-  mask-image: none;
-  filter: drop-shadow(0 2px 10px rgba(250, 231, 217, 0.45));
 }
 
 .brand-logo--header .brand-logo__img {
-  height: 80px;
+  height: 70px;
 }
 
 .brand-logo--footer .brand-logo__img {
-  height: 84px;
+  height: 78px;
 }
 
 .brand-logo--drawer .brand-logo__img {
-  height: 64px;
+  height: 62px;
 }
 
 @media (max-width: 899px) {
   .brand-logo--header .brand-logo__img {
-    height: 62px;
+    height: 56px;
   }
 
   .brand-logo--footer .brand-logo__img {
-    height: 100px;
-  }
-}
-
-@media (max-width: 420px) {
-  .brand-logo--header .brand-logo__img {
-    height: 54px;
+    height: 70px;
   }
 }

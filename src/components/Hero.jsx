@@ -2,43 +2,48 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { IMAGES } from '../config/images';
-import { siteConfig } from '../config/siteConfig';
 import './Hero.css';
 
 const SLIDE_DURATION_MS = 5500;
 
 const HERO_SLIDES = [
   {
-    id: 'oils-ghee',
+    id: 'everyday-pantry',
     segLabel: 'Oils & Ghee',
-    eyebrow: `${siteConfig.brand.taglineTamil} · ${siteConfig.brand.taglineEnglish}`,
-    title: 'Pure food staples for a healthier home.',
+    eyebrow: 'EVERYDAY PANTRY, MADE WITH CARE',
+    title: 'Good things for\neveryday cooking.',
     subtitle:
-      'Wood-pressed groundnut, coconut & sesame oils alongside traditional Kangeyam ghee — crafted without shortcuts.',
-    ctaLabel: 'Shop Oils & Ghee',
-    ctaTo: '/shop?category=Oils+%26+Ghee',
+      'Small-batch ghee, wood-pressed oil and slow-ground spices for the meals you make every day.',
+    ctaLabel: 'Shop pantry staples',
+    ctaTo: '/shop',
+    secondaryLabel: 'Get to know us',
+    secondaryTo: '/about',
     image: IMAGES.hero.main,
   },
   {
-    id: 'spices-masalas',
+    id: 'whole-spices',
     segLabel: 'Spices & Masalas',
-    eyebrow: 'Whole Spices · Small-Batch Ground',
-    title: 'Whole spices, milled slow to keep their soul.',
+    eyebrow: 'WHOLE SPICES · SMALL-BATCH GROUND',
+    title: 'Pure aroma,\nmilled slow at source.',
     subtitle:
-      'From sun-cured Erode turmeric and Tellicherry pepper to home-style sambar and rasam powders with zero added dyes.',
-    ctaLabel: 'Explore Spices',
+      'Sun-cured Erode turmeric, Tellicherry black pepper, and traditional South Indian masala blends with zero added dyes.',
+    ctaLabel: 'Explore spices',
     ctaTo: '/shop?category=Spices',
+    secondaryLabel: 'Purity guide',
+    secondaryTo: '/education',
     image: IMAGES.about.craft,
   },
   {
     id: 'nuts-dry-fruits',
     segLabel: 'Nuts & Dry Fruits',
-    eyebrow: 'Hand-Graded · Unbleached & Natural',
-    title: 'Everyday kitchen essentials, nothing hidden.',
+    eyebrow: 'HAND-GRADED · UNBLEACHED & NATURAL',
+    title: 'Honest staples\nfor a healthier home.',
     subtitle:
-      'Explore all 34 honest pantry staples across Oils & Ghee, Spices, Masala Powders, and Nuts & Dry Fruits.',
-    ctaLabel: 'Shop All Essentials',
+      'Explore all 34 authentic essentials across Oils & Ghee, Spices, Masala Powders, and Nuts & Dry Fruits.',
+    ctaLabel: 'Browse full catalogue',
     ctaTo: '/shop',
+    secondaryLabel: 'Our story',
+    secondaryTo: '/about',
     image: IMAGES.products.turmeric.gallery[4],
   },
 ];
@@ -64,7 +69,7 @@ export default function Hero() {
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
-      {/* Background Slides with Smooth Cross-Fade */}
+      {/* Background Slides — Luminous Natural Photography (No Dark Green Scrim) */}
       <div className="hero-carousel__slides" aria-hidden="true">
         {HERO_SLIDES.map((slide, idx) => (
           <div
@@ -79,14 +84,20 @@ export default function Hero() {
             />
           </div>
         ))}
-        <div className="hero-carousel__scrim" />
+        <div className="hero-carousel__veil" />
       </div>
 
-      {/* Foreground Editorial Content */}
+      {/* Foreground Bright Editorial Content */}
       <div className="container hero-carousel__inner">
         <div className="hero-carousel__content" key={currentSlide.id}>
           <p className="hero-carousel__eyebrow">{currentSlide.eyebrow}</p>
-          <h1 className="hero-carousel__title">{currentSlide.title}</h1>
+          <h1 className="hero-carousel__title">
+            {currentSlide.title.split('\n').map((line, i) => (
+              <span key={i} className="hero-carousel__title-line">
+                {line}
+              </span>
+            ))}
+          </h1>
           <p className="hero-carousel__lead">{currentSlide.subtitle}</p>
 
           <div className="hero-carousel__actions">
@@ -94,13 +105,19 @@ export default function Hero() {
               <span>{currentSlide.ctaLabel}</span>
               <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
             </Link>
-            <Link to="/education" className="btn hero-carousel__ghost">
-              Purity Guide
+            <Link to={currentSlide.secondaryTo} className="btn hero-carousel__ghost">
+              {currentSlide.secondaryLabel}
             </Link>
           </div>
+
+          <ul className="hero-carousel__notes" aria-label="Brand commitments">
+            <li>Traditional methods</li>
+            <li>Small batches</li>
+            <li>Honest ingredients</li>
+          </ul>
         </div>
 
-        {/* GetPured-Style Interactive Multi-Segment Progress Bar (hero__seg) */}
+        {/* Multi-Slide Progress Segments (hero__seg) */}
         <div className="hero__segs" role="tablist" aria-label="Hero slides">
           {HERO_SLIDES.map((slide, idx) => {
             const isActive = idx === activeIndex;

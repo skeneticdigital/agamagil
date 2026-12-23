@@ -20,9 +20,9 @@
 
 :root {
   /* Primary Warm Backgrounds */
-  --color-bg-main: #fae7d9;       /* Dusty peach main background */
-  --color-surface: #fdf4e3;       /* Warm cream secondary surface */
-  --color-bg-warm: #f0cead;       /* Soft beige highlight bands */
+  --color-bg-main: #f1eee3;       /* Warm ivory-linen main background */
+  --color-surface: #faf8f2;       /* Soft cream secondary surface */
+  --color-bg-warm: #e8e3d3;       /* Subtle warm sand highlight bands */
 
   /* Forest Green Secondary Brand Palette */
   --color-forest: #123b2a;        /* Primary dark forest green */
