@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search, X } from 'lucide-react';
+import { ChevronDown, Search, X } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import { CATEGORY_META, getDefaultVariant } from '../data/products';
 import { useStore } from '../context/StoreContext';
@@ -150,17 +150,25 @@ export default function ShopPage() {
                 <label htmlFor="shop-sort-select" className="shop-toolbar__label">
                   Sort by
                 </label>
-                <select
-                  id="shop-sort-select"
-                  className="form-select shop-toolbar__select"
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                >
-                  <option value="featured">Featured</option>
-                  <option value="price-asc">Price: Low to High</option>
-                  <option value="price-desc">Price: High to Low</option>
-                  <option value="rating-desc">Highest Rated</option>
-                </select>
+                <div className="shop-sort-wrap">
+                  <ChevronDown
+                    size={15}
+                    strokeWidth={1.9}
+                    className="shop-sort-chevron"
+                    aria-hidden="true"
+                  />
+                  <select
+                    id="shop-sort-select"
+                    className="form-select shop-toolbar__select"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value)}
+                  >
+                    <option value="featured">Featured</option>
+                    <option value="price-asc">Price: Low to High</option>
+                    <option value="price-desc">Price: High to Low</option>
+                    <option value="rating-desc">Highest Rated</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>

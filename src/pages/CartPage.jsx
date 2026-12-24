@@ -322,14 +322,12 @@ export default function CartPage() {
                 </div>
 
                 <div className="cart-actions">
-                  <button
-                    type="button"
+                  <Link
+                    to="/checkout"
                     className="btn btn-primary btn-full cart-action-btn"
-                    onClick={() => handleRazorpayPayment('all')}
-                    disabled={isPaying}
                   >
-                    {isPaying ? 'OPENING RAZORPAY...' : 'CONTINUE TO CHECKOUT'}
-                  </button>
+                    CONTINUE TO CHECKOUT
+                  </Link>
 
                   <p className="cart-guest-note">
                     Guest checkout enabled — no sign-in required.

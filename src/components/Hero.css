@@ -53,7 +53,7 @@
   position: relative;
   z-index: 1;
   width: 100%;
-  padding-top: calc(var(--header-height-desktop) + 2.5rem);
+  padding-top: clamp(2.5rem, 5vw, 3.75rem);
   padding-bottom: clamp(2.5rem, 5vw, 3.75rem);
 }
 

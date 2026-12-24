@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import { IMAGES } from '../config/images';
 import {
   CATEGORY_META,
   PRODUCT_CATEGORIES,
@@ -89,12 +90,11 @@ const DEFAULT_CATEGORIES = PRODUCT_CATEGORIES.filter((c) => c !== 'All').map((na
 }));
 
 const DEFAULT_MEDIA = [
-  { id: 'm-1', name: 'Groundnut Oil', url: '/images/products/groundnut-oil-1.jpg' },
-  { id: 'm-2', name: 'Coconut Oil', url: '/images/products/coconut-oil-1.jpg' },
-  { id: 'm-3', name: 'Sesame Oil', url: '/images/products/sesame-oil-1.jpg' },
-  { id: 'm-4', name: 'Kangeyam Ghee', url: '/images/products/kangeyam-ghee-1.jpg' },
-  { id: 'm-5', name: 'Turmeric Powder', url: '/images/products/turmeric-powder-1.jpg' },
-  { id: 'm-6', name: 'Sambar Powder', url: '/images/products/sambar-powder-1.jpg' },
+  { id: 'm-1', name: 'Kangeyam Ghee', url: IMAGES.products.ghee.main },
+  { id: 'm-2', name: 'Bilona Ghee Detail', url: IMAGES.products.girGhee.main },
+  { id: 'm-3', name: 'Turmeric Powder', url: IMAGES.products.turmeric?.main || '/images/products/turmeric-main.jpg' },
+  { id: 'm-4', name: 'Heritage Spices', url: IMAGES.about.craft },
+  { id: 'm-5', name: 'Hero Pantry', url: IMAGES.hero.main },
 ];
 
 const DEFAULT_STATE = {
@@ -143,30 +143,50 @@ async function apiSync(url, method, body) {
 export function StoreProvider({ children }) {
   const [store, setStore] = useState(loadInitialState);
 
-  // Hydrate from live MySQL backend on mount
+  // Hydrate from live MySQL backend on mount, window focus, and cross-tab storage sync
   useEffect(() => {
     let active = true;
-    fetch('/api/store')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (active && data && Array.isArray(data.products) && data.products.length > 0) {
-          setStore((prev) => ({
-            ...prev,
-            products: data.products,
-            trashedProducts: data.trashedProducts || [],
-            categories: data.categories?.length ? data.categories : prev.categories,
-            mediaLibrary: data.mediaLibrary?.length ? data.mediaLibrary : prev.mediaLibrary,
-            reviews: data.reviews || prev.reviews,
-            faqs: data.faqs || prev.faqs,
-            invoices: data.invoices || [],
-          }));
+
+    const refreshFromApi = () => {
+      fetch('/api/store', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (active && data && Array.isArray(data.products) && data.products.length > 0) {
+            setStore((prev) => ({
+              ...prev,
+              products: data.products,
+              trashedProducts: data.trashedProducts || [],
+              categories: data.categories?.length ? data.categories : prev.categories,
+              mediaLibrary: data.mediaLibrary?.length ? data.mediaLibrary : prev.mediaLibrary,
+              reviews: data.reviews || prev.reviews,
+              faqs: data.faqs || prev.faqs,
+              invoices: data.invoices || [],
+            }));
+          }
+        })
+        .catch(() => {
+          // Backend not started yet — continue using localStorage seamlessly
+        });
+    };
+
+    const handleStorage = (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (active && parsed) setStore(parsed);
+        } catch {
+          // ignore
         }
-      })
-      .catch(() => {
-        // Backend not started yet — continue using localStorage seamlessly
-      });
+      }
+    };
+
+    refreshFromApi();
+    window.addEventListener('focus', refreshFromApi);
+    window.addEventListener('storage', handleStorage);
     return () => {
       active = false;
+      window.removeEventListener('focus', refreshFromApi);
+      window.removeEventListener('storage', handleStorage);
     };
   }, []);
 

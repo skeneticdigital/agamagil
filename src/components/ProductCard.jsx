@@ -19,7 +19,16 @@ export default function ProductCard({ product }) {
   const saved = isInWishlist(product.id);
   const stats = getReviewStats(product.id);
 
+  // Consistent overall stock status across variants
+  const variantStocks = (product.variants || []).map((v) =>
+    typeof v.stock === 'number' ? v.stock : v.inStock === false ? 0 : 10
+  );
+  const totalStock = variantStocks.length > 0 ? variantStocks.reduce((a, b) => a + b, 0) : 10;
+  const isSoldOut = totalStock <= 0;
+  const lowStockCount = !isSoldOut && totalStock <= 5 ? totalStock : null;
+
   const handleAddToCart = () => {
+    if (isSoldOut) return;
     addToCart(product, defaultVariant, 1, { openDrawer: true });
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1600);
@@ -64,9 +73,18 @@ export default function ProductCard({ product }) {
           <span className="product-card__weight">{defaultVariant.label}</span>
         </div>
 
-        <h3 className="product-card__title">
-          <Link to={`/product/${product.slug}`}>{product.name}</Link>
-        </h3>
+        <div className="product-card__title-row">
+          <h3 className="product-card__title">
+            <Link to={`/product/${product.slug}`}>{product.name}</Link>
+          </h3>
+          {isSoldOut ? (
+            <span className="product-card__stock-badge is-out">Sold out</span>
+          ) : lowStockCount !== null ? (
+            <span className="product-card__stock-badge is-low tabular-nums">
+              Only {lowStockCount} left
+            </span>
+          ) : null}
+        </div>
         {product.tamilName && (
           <p className="product-card__tamil">{product.tamilName}</p>
         )}
@@ -92,6 +110,7 @@ export default function ProductCard({ product }) {
             type="button"
             className={`btn btn-primary product-card__cta ${justAdded ? 'is-added' : ''}`}
             onClick={handleAddToCart}
+            disabled={isSoldOut}
           >
             {justAdded ? (
               <>

@@ -10,11 +10,11 @@
     box-shadow var(--duration-base) var(--ease-out);
 }
 
-/* Merged Transparent Header Over Bright Editorial Hero */
+/* Header sits cleanly above Hero without cutting into the hero photograph */
 .site-header--overlay {
-  margin-bottom: calc(-1 * var(--header-height-desktop));
-  background-color: transparent;
-  border-bottom-color: transparent;
+  margin-bottom: 0;
+  background-color: var(--color-bg-main);
+  border-bottom-color: rgba(18, 59, 42, 0.1);
 }
 
 .site-header--scrolled {

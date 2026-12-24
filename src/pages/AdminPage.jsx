@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Bell,
   Download,
   ExternalLink,
   Eye,
@@ -40,17 +41,45 @@ function slugify(text) {
     .replace(/^-+|-+$/g, '');
 }
 
+function computeUnitNote(label, price) {
+  const numPrice = Number(price);
+  const raw = String(label || '').trim();
+  if (!raw || Number.isNaN(numPrice) || numPrice <= 0) return '';
+  return `${formatPrice(numPrice)} per ${raw}`;
+}
+
+const WEIGHT_UNITS = [
+  'g',
+  'kg',
+  'mg',
+  'ml',
+  'L',
+  'pcs',
+];
+
+function parseWeightLabel(label) {
+  const raw = String(label || '').trim();
+  const match = raw.match(/^([\d.]+)\s*(.+)$/);
+  if (match) {
+    const unitRaw = match[2].trim();
+    const matchedUnit = WEIGHT_UNITS.find((u) => u.toLowerCase() === unitRaw.toLowerCase()) || 'g';
+    return { amount: match[1], unit: matchedUnit };
+  }
+  return { amount: raw || '100', unit: 'g' };
+}
+
 function createEmptyProduct(defaultCategory) {
   return {
     id: '',
     name: '',
     tamilName: '',
     category: defaultCategory || 'Oils & Ghee',
-    image: '/images/products/groundnut-oil-1.jpg',
+    image: IMAGES.products.ghee.main,
+    gallery: [IMAGES.products.ghee.main],
     shelfLife: '9 months from packaging',
     storage: 'Store in a cool, dry place away from direct sunlight.',
     variants: [
-      { id: `var-${Date.now()}-1`, label: '100 g', price: 245, unitNote: '₹245.00 per 100 g' },
+      { id: `var-${Date.now()}-1`, label: '100 g', price: 245, stock: 10, inStock: true, unitNote: '₹245.00 per 100 g' },
     ],
   };
 }
@@ -98,6 +127,52 @@ export default function AdminPage() {
   const [showAdminPass, setShowAdminPass] = useState(false);
   const [loginError, setLoginError] = useState('');
   const [selectedInvoice, setSelectedInvoice] = useState(null);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [salesFilter, setSalesFilter] = useState('all'); // 'all' | 'today' | 'week' | 'month' | 'custom'
+  const [salesStartDate, setSalesStartDate] = useState('');
+  const [salesEndDate, setSalesEndDate] = useState('');
+
+  const lowStockAlerts = useMemo(() => {
+    const alerts = [];
+    for (const p of products) {
+      const stocks = (p.variants || []).map((v) =>
+        typeof v.stock === 'number' ? v.stock : v.inStock === false ? 0 : 10
+      );
+      const total = stocks.length > 0 ? stocks.reduce((a, b) => a + b, 0) : 10;
+      if (total <= 5) {
+        alerts.push({ id: p.id, name: p.name, total, product: p });
+      }
+    }
+    return alerts;
+  }, [products]);
+
+  const filteredInvoices = useMemo(() => {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return invoices.filter((inv) => {
+      const d = new Date(inv.createdAt);
+      if (Number.isNaN(d.getTime())) return true;
+      if (salesFilter === 'today') return d >= startOfToday;
+      if (salesFilter === 'week') {
+        const weekAgo = new Date(startOfToday);
+        weekAgo.setDate(weekAgo.getDate() - 7);
+        return d >= weekAgo;
+      }
+      if (salesFilter === 'month') {
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        return d >= monthStart;
+      }
+      if (salesFilter === 'custom') {
+        if (salesStartDate && d < new Date(salesStartDate)) return false;
+        if (salesEndDate) {
+          const end = new Date(salesEndDate);
+          end.setHours(23, 59, 59, 999);
+          if (d > end) return false;
+        }
+      }
+      return true;
+    });
+  }, [invoices, salesFilter, salesStartDate, salesEndDate]);
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -107,6 +182,7 @@ export default function AdminPage() {
   const [prodCatFilter, setProdCatFilter] = useState('All');
   const [editingProduct, setEditingProduct] = useState(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   const [bulkPreview, setBulkPreview] = useState([]);
   const [bulkError, setBulkError] = useState('');
@@ -127,7 +203,9 @@ export default function AdminPage() {
 
   const handleLogin = (e) => {
     e.preventDefault();
-    if (loginUser.trim() === ADMIN_USER && loginPass === ADMIN_PASS) {
+    const u = loginUser.trim().toLowerCase();
+    const p = loginPass.trim();
+    if (u === ADMIN_USER.toLowerCase() && p === ADMIN_PASS) {
       setIsAuthed(true);
       setLoginError('');
       try {
@@ -168,9 +246,17 @@ export default function AdminPage() {
   };
 
   const openEditProduct = (product) => {
+    const existingGallery =
+      Array.isArray(product.gallery) && product.gallery.length > 0
+        ? product.gallery.slice(0, 5)
+        : [product.image || IMAGES.products.ghee.main];
     setEditingProduct({
       ...product,
-      variants: (product.variants || []).map((v) => ({ ...v })),
+      gallery: existingGallery,
+      variants: (product.variants || []).map((v) => ({
+        ...v,
+        stock: typeof v.stock === 'number' ? v.stock : v.inStock === false ? 0 : 10,
+      })),
     });
     setIsNewProduct(false);
   };
@@ -180,7 +266,21 @@ export default function AdminPage() {
       const nextVariants = prev.variants.map((v, i) => {
         if (i !== idx) return v;
         if (field === 'price') {
-          return { ...v, price: Number(value) || 0 };
+          if (value === '') {
+            return { ...v, price: '', unitNote: '' };
+          }
+          const num = Math.max(0, Number(value));
+          return { ...v, price: num, unitNote: computeUnitNote(v.label, num) };
+        }
+        if (field === 'stock') {
+          if (value === '') {
+            return { ...v, stock: '', inStock: false };
+          }
+          const stockNum = Math.max(0, Math.floor(Number(value)));
+          return { ...v, stock: stockNum, inStock: stockNum > 0 };
+        }
+        if (field === 'label') {
+          return { ...v, label: value, unitNote: computeUnitNote(value, v.price) };
         }
         return { ...v, [field]: value };
       });
@@ -193,9 +293,52 @@ export default function AdminPage() {
       ...prev,
       variants: [
         ...prev.variants,
-        { id: `var-${Date.now()}`, label: '', price: 0, unitNote: '' },
+        { id: `var-${Date.now()}`, label: '', price: 0, stock: 10, inStock: true, unitNote: '' },
       ],
     }));
+  };
+
+  const handleAddSubImages = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    const current = Array.isArray(editingProduct.gallery) ? editingProduct.gallery : [editingProduct.image];
+    const remaining = Math.max(0, 5 - current.length);
+    if (remaining === 0) {
+      showToast('Maximum 5 images allowed per product.');
+      e.target.value = '';
+      return;
+    }
+    const toRead = files.slice(0, remaining);
+    Promise.all(
+      toRead.map(
+        (file) =>
+          new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((urls) => {
+      setEditingProduct((prev) => {
+        const nextGallery = [...(prev.gallery || []), ...urls].slice(0, 5);
+        return { ...prev, gallery: nextGallery, image: nextGallery[0] || prev.image };
+      });
+      if (files.length > remaining) {
+        showToast(`Added ${toRead.length} image(s). Max 5 images per product.`);
+      }
+      e.target.value = '';
+    });
+  };
+
+  const handleRemoveSubImage = (idx) => {
+    setEditingProduct((prev) => {
+      const nextGallery = (prev.gallery || []).filter((_, i) => i !== idx);
+      return {
+        ...prev,
+        gallery: nextGallery,
+        image: nextGallery[0] || prev.image,
+      };
+    });
   };
 
   const handleRemoveVariantRow = (idx) => {
@@ -211,17 +354,25 @@ export default function AdminPage() {
 
     const cleanVariants = editingProduct.variants
       .filter((v) => v.label.trim())
-      .map((v, i) => ({
-        id: v.id || `var-${Date.now()}-${i}`,
-        label: v.label.trim(),
-        price: Number(v.price) || 0,
-        unitNote: v.unitNote?.trim() || `${formatPrice(Number(v.price) || 0)} per ${v.label.trim()}`,
-      }));
+      .map((v, i) => {
+        const stockNum = typeof v.stock === 'number' ? Math.max(0, Math.floor(v.stock)) : 10;
+        return {
+          id: v.id || `var-${Date.now()}-${i}`,
+          label: v.label.trim(),
+          price: Number(v.price) || 0,
+          stock: stockNum,
+          inStock: stockNum > 0,
+          unitNote: v.unitNote?.trim() || computeUnitNote(v.label.trim(), Number(v.price) || 0),
+        };
+      });
 
     if (cleanVariants.length === 0) return;
 
     const slug = editingProduct.slug || slugify(editingProduct.name);
-    const imgUrl = editingProduct.image?.trim() || '/images/products/groundnut-oil-1.jpg';
+    const galleryClean = (Array.isArray(editingProduct.gallery) ? editingProduct.gallery : [])
+      .filter(Boolean)
+      .slice(0, 5);
+    const imgUrl = galleryClean[0] || editingProduct.image?.trim() || IMAGES.products.ghee.main;
 
     const payload = {
       ...editingProduct,
@@ -230,9 +381,7 @@ export default function AdminPage() {
       name: editingProduct.name.trim(),
       tamilName: editingProduct.tamilName?.trim() || '',
       image: imgUrl,
-      gallery: editingProduct.gallery?.length
-        ? [imgUrl, ...editingProduct.gallery.slice(1)]
-        : [imgUrl, imgUrl, imgUrl, imgUrl, imgUrl],
+      gallery: galleryClean.length > 0 ? galleryClean : [imgUrl],
       imageAlt: `${editingProduct.name.trim()} — Agamagil ${editingProduct.category}`,
       variants: cleanVariants,
       rating: editingProduct.rating || 5,
@@ -409,17 +558,29 @@ export default function AdminPage() {
   if (!isAuthed) {
     return (
       <div className="admin-login-page">
-        <div className="admin-login-card">
+        <div className="admin-login-media" aria-hidden="true">
           <img
-            src={IMAGES.brand.logoTransparent}
-            alt="Agamagil"
-            className="admin-login-logo"
+            src={IMAGES.about.craft}
+            alt=""
+            className="admin-login-media__img"
           />
-          <span className="eyebrow">Agamagil Store Control</span>
-          <h1 className="admin-login-title">Admin Sign In</h1>
-          <p className="admin-login-sub">
-            Manage products, manual weights &amp; prices, bulk uploads, categories, reviews, and FAQs.
-          </p>
+          <div className="admin-login-media__overlay">
+            <span className="admin-login-media__eyebrow">இயற்கையின் உண்மை சுவை</span>
+            <p className="admin-login-media__tagline">
+              CRAFTED WITH <span>PURITY</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="admin-login-panel">
+          <div className="admin-login-card">
+            <img
+              src={IMAGES.brand.logoTransparent}
+              alt="Agamagil"
+              className="admin-login-logo"
+            />
+            <span className="eyebrow">Agamagil Store Control</span>
+            <h1 className="admin-login-title">Admin Sign In</h1>
 
           <form className="admin-login-form" onSubmit={handleLogin}>
             <div className="form-field">
@@ -466,9 +627,10 @@ export default function AdminPage() {
             </button>
           </form>
 
-          <Link to="/" className="admin-back-link">
-            ← Return to Agamagil Storefront
-          </Link>
+            <Link to="/" className="admin-back-link">
+              ← Return to Agamagil Storefront
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -477,11 +639,10 @@ export default function AdminPage() {
   const NAV_ITEMS = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'products', label: `Products (${products.length})`, icon: Package },
-    { id: 'bulk', label: 'Bulk Upload', icon: Upload },
+    { id: 'bulk', label: `Gallery (${mediaLibrary.length})`, icon: Upload },
     { id: 'trash', label: `Trash (${trashedProducts.length})`, icon: Trash2 },
     { id: 'invoices', label: `Invoices (${invoices.length})`, icon: FileText },
     { id: 'categories', label: `Categories (${categories.length})`, icon: FolderTree },
-    { id: 'reviews', label: `Reviews (${reviews.length})`, icon: MessageSquareQuote },
     { id: 'faqs', label: `FAQs (${faqs.length})`, icon: HelpCircle },
   ];
 
@@ -568,7 +729,56 @@ export default function AdminPage() {
             </h1>
           </div>
 
-          <div className="admin-topbar__right">
+          <div className="admin-topbar__right" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <button
+              type="button"
+              className="admin-notif-btn"
+              onClick={() => setNotifOpen((prev) => !prev)}
+              aria-label={`Low stock alerts: ${lowStockAlerts.length}`}
+              title="Low stock alerts"
+            >
+              <Bell size={18} strokeWidth={1.8} />
+              {lowStockAlerts.length > 0 && (
+                <span className="admin-notif-badge tabular-nums">{lowStockAlerts.length}</span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="admin-notif-dropdown" role="region" aria-label="Low stock notifications">
+                <div className="admin-notif-dropdown__head">
+                  <strong>Stock Alerts ({lowStockAlerts.length})</strong>
+                  <button type="button" onClick={() => setNotifOpen(false)} aria-label="Close alerts">
+                    <X size={15} />
+                  </button>
+                </div>
+                {lowStockAlerts.length === 0 ? (
+                  <p className="admin-muted" style={{ padding: '0.75rem' }}>
+                    All products are well stocked.
+                  </p>
+                ) : (
+                  <ul className="admin-notif-list">
+                    {lowStockAlerts.map((a) => (
+                      <li key={a.id}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab('products');
+                            openEditProduct(a.product);
+                            setNotifOpen(false);
+                          }}
+                        >
+                          <span>{a.name}</span>
+                          <span className={a.total <= 0 ? 'admin-stock-out' : 'admin-stock-low'}>
+                            {a.total <= 0 ? 'Sold out' : `Only ${a.total} left`}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             <span className="admin-user-pill">{ADMIN_USER}</span>
           </div>
         </header>
@@ -592,12 +802,66 @@ export default function AdminPage() {
                   <strong className="admin-kpi-card__value tabular-nums">{categories.length}</strong>
                 </div>
                 <div className="admin-kpi-card">
-                  <span className="admin-kpi-card__label">Customer Reviews</span>
-                  <strong className="admin-kpi-card__value tabular-nums">{reviews.length}</strong>
-                </div>
-                <div className="admin-kpi-card">
                   <span className="admin-kpi-card__label">Straight Answers FAQs</span>
                   <strong className="admin-kpi-card__value tabular-nums">{faqs.length}</strong>
+                </div>
+              </div>
+
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <div>
+                    <h2>Sales &amp; Invoices Filter</h2>
+                    <p className="admin-muted">
+                      {filteredInvoices.length} order(s) · Total:{' '}
+                      <strong className="tabular-nums">
+                        {formatPrice(filteredInvoices.reduce((sum, inv) => sum + (Number(inv.total) || 0), 0))}
+                      </strong>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setActiveTab('invoices')}
+                  >
+                    <span>View Invoices ({filteredInvoices.length})</span>
+                  </button>
+                </div>
+                <div className="admin-sales-filters">
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'today', label: 'Today' },
+                    { id: 'week', label: 'This Week' },
+                    { id: 'month', label: 'This Month' },
+                    { id: 'custom', label: 'Custom Range' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`btn ${salesFilter === f.id ? 'btn-primary' : 'btn-secondary'}`}
+                      onClick={() => setSalesFilter(f.id)}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                  {salesFilter === 'custom' && (
+                    <div className="admin-date-range">
+                      <input
+                        type="date"
+                        className="form-input"
+                        value={salesStartDate}
+                        onChange={(e) => setSalesStartDate(e.target.value)}
+                        aria-label="Start date"
+                      />
+                      <span className="admin-muted">to</span>
+                      <input
+                        type="date"
+                        className="form-input"
+                        value={salesEndDate}
+                        onChange={(e) => setSalesEndDate(e.target.value)}
+                        aria-label="End date"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -734,63 +998,90 @@ export default function AdminPage() {
                       </select>
                     </div>
                     <div className="form-field">
-                      <label className="form-label">Selected Product Image</label>
-                      <div className="admin-selected-img-preview">
+                      <label className="form-label">Select Product Image</label>
+                      <button
+                        type="button"
+                        className="admin-selected-img-preview admin-selected-img-btn"
+                        onClick={() => setActiveTab('bulk')}
+                      >
                         <img
                           src={editingProduct.image || mediaLibrary[0]?.url}
                           alt="Selected preview"
                           className="admin-prod-thumb"
                         />
                         <span className="admin-muted">
-                          Choose from your Bulk Uploaded Image Library below
+                          Click to open Gallery &amp; pick product images →
                         </span>
-                      </div>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Select Product Image from Bulk Uploaded Library */}
-                  <div className="admin-media-picker">
+                  {/* Sub Images Gallery (Max 5 Images per Product) */}
+                  <div className="admin-variants-box">
                     <div className="admin-variants-box__head">
                       <div>
-                        <h3>Select Product Image</h3>
+                        <h3>
+                          Product Gallery ({(editingProduct.gallery || []).length} / 5 images)
+                        </h3>
                         <p className="admin-muted">
-                          Click any image uploaded via Bulk Upload (or upload new images in the Bulk Upload tab).
+                          Add up to 5 images per product. Image 1 is the main cover photo.
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        onClick={() => setActiveTab('bulk')}
-                      >
-                        <Upload size={14} />
-                        <span>Upload More Images</span>
-                      </button>
+                      {(editingProduct.gallery || []).length < 5 ? (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => setActiveTab('bulk')}
+                          >
+                            <FolderTree size={14} />
+                            <span>Pick from Gallery</span>
+                          </button>
+                          <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
+                            <Upload size={14} />
+                            <span>Upload Image</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              multiple
+                              onChange={handleAddSubImages}
+                              hidden
+                            />
+                          </label>
+                        </div>
+                      ) : (
+                        <span className="admin-count-badge">Max 5 Reached</span>
+                      )}
                     </div>
                     <div className="admin-media-grid">
-                      {mediaLibrary.map((img) => {
-                        const isSelected = editingProduct.image === img.url;
-                        return (
-                          <button
-                            key={img.id}
-                            type="button"
-                            className={`admin-media-tile ${isSelected ? 'is-selected' : ''}`}
-                            onClick={() => setEditingProduct({ ...editingProduct, image: img.url })}
-                            title={img.name}
-                          >
-                            <img src={img.url} alt={img.name} />
-                            <span>{img.name}</span>
-                          </button>
-                        );
-                      })}
+                      {(editingProduct.gallery || []).map((imgUrl, idx) => (
+                        <div
+                          key={`${idx}-${imgUrl.slice(0, 18)}`}
+                          className={`admin-media-tile admin-media-tile--manage ${idx === 0 ? 'is-selected' : ''}`}
+                        >
+                          <img src={imgUrl} alt={`Product view ${idx + 1}`} />
+                          <span>{idx === 0 ? 'Main (1/5)' : `Sub ${idx + 1}/5`}</span>
+                          {(editingProduct.gallery || []).length > 1 && (
+                            <button
+                              type="button"
+                              className="admin-media-del"
+                              onClick={() => handleRemoveSubImage(idx)}
+                              aria-label={`Remove image ${idx + 1}`}
+                            >
+                              <X size={13} />
+                            </button>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   </div>
 
                   <div className="admin-variants-box">
                     <div className="admin-variants-box__head">
                       <div>
-                        <h3>Manual Weights &amp; Prices</h3>
+                        <h3>Manual Weights, Prices &amp; Stock</h3>
                         <p className="admin-muted">
-                          Add as many weights/pack sizes as you need (e.g. 50 g, 100 g, 250 g, 500 ml, 1 L) and set each amount manually.
+                          Stock 0 = Sold Out · Stock 1–5 = &ldquo;Only X left&rdquo; warning &amp; cart cap.
                         </p>
                       </div>
                       <button
@@ -804,47 +1095,99 @@ export default function AdminPage() {
                     </div>
 
                     <div className="admin-variant-list">
-                      {editingProduct.variants.map((variant, idx) => (
-                        <div key={variant.id || idx} className="admin-variant-row">
-                          <input
-                            type="text"
-                            className="form-input"
-                            placeholder="Weight (e.g. 50 g, 500 ml)"
-                            value={variant.label}
-                            onChange={(e) => handleVariantChange(idx, 'label', e.target.value)}
-                            required
-                          />
-                          <input
-                            type="number"
-                            min="0"
-                            step="1"
-                            className="form-input tabular-nums"
-                            placeholder="Amount (₹)"
-                            value={variant.price}
-                            onChange={(e) => handleVariantChange(idx, 'price', e.target.value)}
-                            required
-                          />
-                          <input
-                            type="text"
-                            className="form-input"
-                            placeholder="Per-unit note (optional, e.g. ₹490.00 per 100 g)"
-                            value={variant.unitNote || ''}
-                            onChange={(e) => handleVariantChange(idx, 'unitNote', e.target.value)}
-                          />
-                          <button
-                            type="button"
-                            className="admin-icon-btn admin-icon-btn--danger"
-                            onClick={() => handleRemoveVariantRow(idx)}
-                            aria-label="Remove weight row"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      ))}
+                      <div className="admin-variant-headers" aria-hidden="true">
+                        <span>Qty / Value</span>
+                        <span>Unit</span>
+                        <span>Price (₹)</span>
+                        <span>Stock</span>
+                        <span>Per-Unit Note</span>
+                        <span />
+                      </div>
+                      {editingProduct.variants.map((variant, idx) => {
+                        const { amount, unit } = parseWeightLabel(variant.label);
+                        return (
+                          <div key={variant.id || idx} className="admin-variant-row admin-variant-row--units">
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              className="form-input tabular-nums"
+                              placeholder="e.g. 100"
+                              aria-label="Quantity or weight value"
+                              value={amount}
+                              onChange={(e) =>
+                                handleVariantChange(idx, 'label', `${e.target.value} ${unit}`.trim())
+                              }
+                              required
+                            />
+                            <select
+                              className="form-input"
+                              aria-label="Measurement unit"
+                              value={unit}
+                              onChange={(e) =>
+                                handleVariantChange(idx, 'label', `${amount || 1} ${e.target.value}`.trim())
+                              }
+                            >
+                              {WEIGHT_UNITS.map((u) => (
+                                <option key={u} value={u}>
+                                  {u}
+                                </option>
+                              ))}
+                            </select>
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              className="form-input tabular-nums"
+                              placeholder="Amount (₹)"
+                              aria-label="Price in rupees"
+                              value={variant.price === 0 ? '' : variant.price}
+                              onChange={(e) => handleVariantChange(idx, 'price', e.target.value)}
+                              required
+                            />
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              className="form-input tabular-nums"
+                              placeholder="0"
+                              aria-label="Stock quantity"
+                              title="Available stock (0 = Sold Out)"
+                              value={variant.stock === '' ? '' : typeof variant.stock === 'number' ? variant.stock : 10}
+                              onChange={(e) => handleVariantChange(idx, 'stock', e.target.value)}
+                              required
+                            />
+                            <input
+                              type="text"
+                              className="form-input"
+                              placeholder="Auto-filled"
+                              aria-label="Per-unit note"
+                              value={variant.unitNote || ''}
+                              onChange={(e) => handleVariantChange(idx, 'unitNote', e.target.value)}
+                            />
+                            <button
+                              type="button"
+                              className="admin-icon-btn admin-icon-btn--danger"
+                              onClick={() => handleRemoveVariantRow(idx)}
+                              aria-label="Remove weight row"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
 
                   <div className="admin-editor__foot">
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => setPreviewOpen(true)}
+                    >
+                      <Eye size={15} />
+                      <span>Preview Product</span>
+                    </button>
                     <button type="button" className="btn btn-secondary" onClick={() => setEditingProduct(null)}>
                       Cancel
                     </button>
@@ -853,6 +1196,83 @@ export default function AdminPage() {
                     </button>
                   </div>
                 </form>
+              )}
+
+              {previewOpen && editingProduct && (
+                <div
+                  className="admin-preview-backdrop"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Full product preview"
+                  onClick={() => setPreviewOpen(false)}
+                >
+                  <div className="admin-preview-modal admin-preview-modal--full" onClick={(e) => e.stopPropagation()}>
+                    <div className="admin-card__head">
+                      <div>
+                        <h2>Full Storefront Preview</h2>
+                        <p className="admin-muted">How this product will appear on the main Agamagil website</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        onClick={() => setPreviewOpen(false)}
+                        aria-label="Close preview"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <div className="admin-preview-grid admin-preview-grid--full">
+                      <div>
+                        <img
+                          src={(editingProduct.gallery && editingProduct.gallery[0]) || editingProduct.image}
+                          alt={editingProduct.name || 'Preview'}
+                          className="admin-preview-img"
+                        />
+                        {(editingProduct.gallery || []).length > 1 && (
+                          <div className="admin-preview-thumbs">
+                            {(editingProduct.gallery || []).slice(0, 5).map((imgUrl, idx) => (
+                              <img key={idx} src={imgUrl} alt={`View ${idx + 1}`} />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="admin-preview-info">
+                        <span className="eyebrow">{editingProduct.category}</span>
+                        <h3>{editingProduct.name || 'Untitled Product'}</h3>
+                        {editingProduct.tamilName && (
+                          <p className="admin-muted" style={{ fontSize: '0.92rem' }}>{editingProduct.tamilName}</p>
+                        )}
+
+                        <div className="admin-preview-variants">
+                          {editingProduct.variants.map((v, i) => {
+                            const st = typeof v.stock === 'number' ? v.stock : 10;
+                            return (
+                              <div key={i} className={`admin-preview-variant ${st <= 0 ? 'is-soldout' : ''}`}>
+                                <div>
+                                  <strong>{v.label || 'Weight'}</strong>
+                                  {v.unitNote && <div className="admin-muted">{v.unitNote}</div>}
+                                </div>
+                                <div style={{ textAlign: 'right' }}>
+                                  <strong className="tabular-nums">{formatPrice(Number(v.price) || 0)}</strong>
+                                  <div className={st <= 0 ? 'admin-stock-out' : st <= 5 ? 'admin-stock-low' : 'admin-muted'}>
+                                    {st <= 0 ? 'Sold Out' : st <= 5 ? `Only ${st} left` : `${st} in stock`}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <div className="admin-preview-details">
+                          <p><strong>Ingredients:</strong> 100% pure {editingProduct.name || 'Product'}</p>
+                          <p><strong>Shelf Life:</strong> {editingProduct.shelfLife || '9 months from packaging'}</p>
+                          <p><strong>Storage:</strong> {editingProduct.storage || 'Store in a cool, dry place away from direct sunlight.'}</p>
+                          <p><strong>Gallery:</strong> {(editingProduct.gallery || []).length} / 5 images attached</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               )}
 
               <div className="admin-card admin-table-wrap">
@@ -944,13 +1364,49 @@ export default function AdminPage() {
 
                 <div className="admin-media-grid" style={{ marginTop: '1.25rem' }}>
                   {mediaLibrary.map((img) => (
-                    <div key={img.id} className="admin-media-tile admin-media-tile--manage">
+                    <div
+                      key={img.id}
+                      className={`admin-media-tile admin-media-tile--manage ${
+                        editingProduct?.gallery?.includes(img.url) || editingProduct?.image === img.url
+                          ? 'is-selected'
+                          : ''
+                      }`}
+                      onClick={() => {
+                        if (!editingProduct) return;
+                        const current = Array.isArray(editingProduct.gallery)
+                          ? editingProduct.gallery
+                          : [editingProduct.image];
+                        if (current.includes(img.url)) {
+                          setActiveTab('products');
+                          showToast(`"${img.name}" is already in this product gallery.`);
+                          return;
+                        }
+                        if (current.length >= 5) {
+                          showToast('Maximum 5 images allowed per product.');
+                          return;
+                        }
+                        const nextGallery = [...current, img.url].slice(0, 5);
+                        setEditingProduct({
+                          ...editingProduct,
+                          gallery: nextGallery,
+                          image: nextGallery[0],
+                        });
+                        setActiveTab('products');
+                        showToast(`Added "${img.name}" (${nextGallery.length}/5) to product gallery.`);
+                      }}
+                      title={
+                        editingProduct
+                          ? `Click to add "${img.name}" to product gallery (${(editingProduct.gallery || []).length}/5)`
+                          : img.name
+                      }
+                    >
                       <img src={img.url} alt={img.name} />
                       <span>{img.name}</span>
                       <button
                         type="button"
                         className="admin-media-del"
-                        onClick={() => {
+                        onClick={(ev) => {
+                          ev.stopPropagation();
                           deleteMediaImage(img.id);
                           showToast(`Removed "${img.name}" from Media Library.`);
                         }}
@@ -1153,11 +1609,51 @@ export default function AdminPage() {
                 </div>
               )}
 
+              <div className="admin-card">
+                <div className="admin-sales-filters">
+                  {[
+                    { id: 'all', label: 'All' },
+                    { id: 'today', label: 'Today' },
+                    { id: 'week', label: 'This Week' },
+                    { id: 'month', label: 'This Month' },
+                    { id: 'custom', label: 'Custom Range' },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`btn ${salesFilter === f.id ? 'btn-primary' : 'btn-secondary'}`}
+                      onClick={() => setSalesFilter(f.id)}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                  {salesFilter === 'custom' && (
+                    <div className="admin-date-range">
+                      <input
+                        type="date"
+                        className="form-input"
+                        value={salesStartDate}
+                        onChange={(e) => setSalesStartDate(e.target.value)}
+                        aria-label="Start date"
+                      />
+                      <span className="admin-muted">to</span>
+                      <input
+                        type="date"
+                        className="form-input"
+                        value={salesEndDate}
+                        onChange={(e) => setSalesEndDate(e.target.value)}
+                        aria-label="End date"
+                      />
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div className="admin-card admin-table-wrap">
-                {invoices.length === 0 ? (
+                {filteredInvoices.length === 0 ? (
                   <div style={{ padding: '1.5rem' }}>
                     <p className="admin-muted">
-                      No invoices generated yet. Invoices are automatically created here whenever a customer completes a purchase on the Cart page (Razorpay or Cash on Delivery).
+                      No invoices match the selected date filter.
                     </p>
                   </div>
                 ) : (
@@ -1173,7 +1669,7 @@ export default function AdminPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {invoices.map((inv) => (
+                      {filteredInvoices.map((inv) => (
                         <tr key={inv.id}>
                           <td className="tabular-nums"><strong>{inv.invoiceNumber}</strong></td>
                           <td className="admin-muted">{new Date(inv.createdAt).toLocaleString()}</td>

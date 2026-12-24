@@ -419,6 +419,22 @@
   transition: transform var(--duration-fast) var(--ease-out);
 }
 
+.pdp-variant__lowstock {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #b45309;
+}
+
+.pdp-variant.is-soldout {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pdp-add-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .pdp-accordion__trigger svg.is-open {
   transform: rotate(180deg);
 }

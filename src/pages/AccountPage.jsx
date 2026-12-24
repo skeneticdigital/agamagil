@@ -30,10 +30,19 @@ export default function AccountPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [dob, setDob] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
+  const [resetError, setResetError] = useState('');
 
-  const [touched, setTouched] = useState({ name: false, email: false, password: false });
+  const [touched, setTouched] = useState({
+    name: false,
+    email: false,
+    password: false,
+    confirmPassword: false,
+  });
   const [submittedAttempt, setSubmittedAttempt] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
 
@@ -51,27 +60,35 @@ export default function AccountPage() {
   const showPasswordErrorBorder = mode !== 'forgot' && (touched.password || submittedAttempt) && !isPasswordValid;
   const showPasswordValidBorder = mode !== 'forgot' && password.length > 0 && isPasswordValid;
 
+  const isConfirmValid = confirmPassword.length > 0 && confirmPassword === password;
+  const showConfirmError =
+    mode === 'register' && (touched.confirmPassword || submittedAttempt) && !isConfirmValid;
+  const showConfirmValid = mode === 'register' && isConfirmValid;
+
   const switchMode = (nextMode) => {
     setMode(nextMode);
-    setTouched({ name: false, email: false, password: false });
+    setTouched({ name: false, email: false, password: false, confirmPassword: false });
     setSubmittedAttempt(false);
     setStatusMessage('');
+    setResetError('');
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setSubmittedAttempt(true);
     setStatusMessage('');
+    setResetError('');
 
     if (mode === 'register' && !isNameValid) return;
     if (!isEmailValid) return;
     if (mode !== 'forgot' && !isPasswordValid) return;
+    if (mode === 'register' && !isConfirmValid) return;
 
     if (mode === 'login' || mode === 'register') {
       const userData = {
         email: trimmedEmail,
         name: name.trim() || trimmedEmail.split('@')[0],
-        dob: dob || '',
+        dob: mode === 'register' ? dob || '' : '',
       };
       try {
         localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(userData));
@@ -81,7 +98,31 @@ export default function AccountPage() {
       setCustomer(userData);
       navigate('/', { replace: true });
     } else {
-      setStatusMessage('Password reset instructions have been prepared for your email.');
+      setSendingReset(true);
+      try {
+        const res = await fetch('/api/auth/forgot-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: trimmedEmail }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          setResetError(
+            data.error ||
+              'SMTP mail server is not configured yet. Add SMTP_USER and SMTP_PASS (Gmail App Password) in .env.local to send real reset emails.'
+          );
+        } else {
+          setStatusMessage(
+            `Password reset link sent to ${trimmedEmail}. Please check your Inbox or Spam folder.`
+          );
+        }
+      } catch {
+        setResetError(
+          'Could not reach the backend mail server. Make sure `node server/index.js` is running with SMTP credentials in .env.local.'
+        );
+      } finally {
+        setSendingReset(false);
+      }
     }
   };
 
@@ -321,8 +362,55 @@ export default function AccountPage() {
                 </div>
               )}
 
-              {/* Optional Date of Birth Calendar Field */}
-              {mode !== 'forgot' && (
+              {/* Confirm Password Field (Sign Up Only) */}
+              {mode === 'register' && (
+                <div className="form-field">
+                  <label htmlFor="account-confirm-password" className="form-label">
+                    Confirm password <span className="form-required">*</span>
+                  </label>
+                  <div className="account-password-wrap">
+                    <input
+                      id="account-confirm-password"
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      className={`form-input account-form__input account-password-wrap__input ${
+                        showConfirmError ? 'is-invalid' : showConfirmValid ? 'is-valid' : ''
+                      }`}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      onBlur={() => setTouched((p) => ({ ...p, confirmPassword: true }))}
+                      placeholder="Re-enter your password"
+                      autoComplete="new-password"
+                      aria-invalid={showConfirmError}
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="account-password-wrap__toggle"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                    >
+                      {showConfirmPassword ? (
+                        <EyeOff size={17} strokeWidth={1.6} aria-hidden="true" />
+                      ) : (
+                        <Eye size={17} strokeWidth={1.6} aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  {showConfirmError && (
+                    <p className="field-alert field-alert--error" role="alert">
+                      <AlertCircle size={14} strokeWidth={2} aria-hidden="true" />
+                      <span>
+                        {confirmPassword.length === 0
+                          ? 'Please confirm your password.'
+                          : 'Passwords do not match.'}
+                      </span>
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Optional Date of Birth Calendar Field (Sign Up Only — Removed from Sign In) */}
+              {mode === 'register' && (
                 <div className="form-field">
                   <label htmlFor="account-dob" className="form-label">
                     Date of birth <span className="account-form__optional">(optional)</span>
@@ -338,16 +426,27 @@ export default function AccountPage() {
                 </div>
               )}
 
+              {resetError && (
+                <p className="field-alert field-alert--error" role="alert">
+                  <AlertCircle size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>{resetError}</span>
+                </p>
+              )}
+
               {statusMessage && (
                 <p className="form-notice" role="status">
                   {statusMessage}
                 </p>
               )}
 
-              <button type="submit" className="btn btn-primary btn-full account-form__submit">
+              <button
+                type="submit"
+                className="btn btn-primary btn-full account-form__submit"
+                disabled={sendingReset}
+              >
                 {mode === 'login' && 'Sign In'}
                 {mode === 'register' && 'Create Account'}
-                {mode === 'forgot' && 'Send Reset Link'}
+                {mode === 'forgot' && (sendingReset ? 'Sending...' : 'Send Reset Link')}
               </button>
             </form>
 

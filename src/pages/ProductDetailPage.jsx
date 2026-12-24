@@ -81,15 +81,29 @@ export default function ProductDetailPage() {
     );
   }
 
+  const gallery =
+    Array.isArray(product.gallery) && product.gallery.length > 0
+      ? product.gallery.slice(0, 5)
+      : [product.image];
+  const highlights = Array.isArray(product.highlights) ? product.highlights : [];
   const activeVariant =
     product.variants.find((v) => v.id === selectedVariantId) ||
     product.variants[0];
+  const activeStock =
+    typeof activeVariant?.stock === 'number'
+      ? activeVariant.stock
+      : activeVariant?.inStock === false
+        ? 0
+        : 10;
+  const isSoldOut = activeStock <= 0;
   const saved = isInWishlist(product.id);
   const stats = getReviewStats(product.id);
   const relatedProducts = SAMPLE_PRODUCTS.filter((p) => p.id !== product.id).slice(0, 3);
 
   const handleAddToCart = () => {
-    addToCart(product, activeVariant, quantity, { openDrawer: true });
+    if (isSoldOut) return;
+    const safeQty = Math.min(quantity, activeStock);
+    addToCart(product, { ...activeVariant, stock: activeStock }, safeQty, { openDrawer: true });
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1800);
   };
@@ -127,13 +141,13 @@ export default function ProductDetailPage() {
             {/* Left: Vertical 5-Image Thumbnails + Large Editorial Product Image */}
             <div className="pdp-gallery">
               <div className="pdp-thumbs" role="tablist" aria-label="Product gallery">
-                {product.gallery.map((imgSrc, index) => (
+                {gallery.map((imgSrc, index) => (
                   <button
                     key={`${imgSrc}-${index}`}
                     type="button"
                     role="tab"
                     aria-selected={activeImageIndex === index}
-                    aria-label={`View image ${index + 1} of ${product.gallery.length} for ${product.name}`}
+                    aria-label={`View image ${index + 1} of ${gallery.length} for ${product.name}`}
                     className={`pdp-thumb ${activeImageIndex === index ? 'is-active' : ''}`}
                     onClick={() => setActiveImageIndex(index)}
                   >
@@ -144,19 +158,19 @@ export default function ProductDetailPage() {
 
               <div className="pdp-stage">
                 <img
-                  src={product.gallery[activeImageIndex] || product.image}
-                  alt={product.imageAlt}
+                  src={gallery[activeImageIndex] || product.image}
+                  alt={product.imageAlt || product.name}
                   className="pdp-stage__img"
                 />
 
-                {product.gallery.length > 1 && (
+                {gallery.length > 1 && (
                   <>
                     <button
                       type="button"
                       className="pdp-stage__nav pdp-stage__nav--prev"
                       onClick={() =>
                         setActiveImageIndex((prev) =>
-                          prev === 0 ? product.gallery.length - 1 : prev - 1
+                          prev === 0 ? gallery.length - 1 : prev - 1
                         )
                       }
                       aria-label="Previous product image"
@@ -168,7 +182,7 @@ export default function ProductDetailPage() {
                       className="pdp-stage__nav pdp-stage__nav--next"
                       onClick={() =>
                         setActiveImageIndex((prev) =>
-                          prev === product.gallery.length - 1 ? 0 : prev + 1
+                          prev === gallery.length - 1 ? 0 : prev + 1
                         )
                       }
                       aria-label="Next product image"
@@ -176,7 +190,7 @@ export default function ProductDetailPage() {
                       <ChevronRight size={18} strokeWidth={1.75} aria-hidden="true" />
                     </button>
                     <span className="pdp-stage__counter tabular-nums" aria-live="polite">
-                      {activeImageIndex + 1} / {product.gallery.length}
+                      {activeImageIndex + 1} / {gallery.length}
                     </span>
                   </>
                 )}
@@ -202,15 +216,26 @@ export default function ProductDetailPage() {
               <div className="pdp-variants" role="radiogroup" aria-label="Select pack size">
                 {product.variants.map((variant) => {
                   const isSelected = variant.id === activeVariant.id;
+                  const vStock =
+                    typeof variant.stock === 'number'
+                      ? variant.stock
+                      : variant.inStock === false
+                        ? 0
+                        : 10;
+                  const vSoldOut = vStock <= 0;
+                  const vLow = vStock > 0 && vStock <= 5;
                   return (
                     <button
                       key={variant.id}
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      disabled={!variant.inStock}
-                      className={`pdp-variant ${isSelected ? 'is-selected' : ''}`}
-                      onClick={() => setSelectedVariantId(variant.id)}
+                      disabled={vSoldOut}
+                      className={`pdp-variant ${isSelected ? 'is-selected' : ''} ${vSoldOut ? 'is-soldout' : ''}`}
+                      onClick={() => {
+                        setSelectedVariantId(variant.id);
+                        setQuantity(1);
+                      }}
                     >
                       <span className="pdp-variant__left">
                         <span className="pdp-variant__radio" aria-hidden="true">
@@ -228,8 +253,13 @@ export default function ProductDetailPage() {
                         <span className="pdp-variant__price tabular-nums">
                           {formatPrice(variant.price)}
                         </span>
-                        {!variant.inStock && (
+                        {vSoldOut && (
                           <span className="pdp-variant__soldout">Sold Out</span>
+                        )}
+                        {vLow && (
+                          <span className="pdp-variant__lowstock tabular-nums">
+                            Only {vStock} left
+                          </span>
                         )}
                       </span>
                     </button>
@@ -243,14 +273,16 @@ export default function ProductDetailPage() {
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    disabled={isSoldOut}
                     aria-label="Decrease quantity"
                   >
                     <Minus size={15} strokeWidth={1.8} />
                   </button>
-                  <span className="tabular-nums">{quantity}</span>
+                  <span className="tabular-nums">{isSoldOut ? 0 : quantity}</span>
                   <button
                     type="button"
-                    onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                    onClick={() => setQuantity((q) => Math.min(activeStock, q + 1))}
+                    disabled={isSoldOut || quantity >= activeStock}
                     aria-label="Increase quantity"
                   >
                     <Plus size={15} strokeWidth={1.8} />
@@ -261,8 +293,11 @@ export default function ProductDetailPage() {
                   type="button"
                   className={`btn btn-primary pdp-add-btn ${justAdded ? 'is-added' : ''}`}
                   onClick={handleAddToCart}
+                  disabled={isSoldOut}
                 >
-                  {justAdded ? (
+                  {isSoldOut ? (
+                    <span>Sold Out</span>
+                  ) : justAdded ? (
                     <>
                       <Check size={17} strokeWidth={1.9} aria-hidden="true" />
                       <span>Added to Cart</span>
@@ -292,17 +327,19 @@ export default function ProductDetailPage() {
               </div>
 
               {/* 4-Column Purity Highlights Strip (Inspired by GetPured PDP) */}
-              <div className="pdp-highlights" aria-label="Product purity highlights">
-                {product.highlights.map((item) => {
-                  const Icon = HIGHLIGHT_ICONS[item.icon] || Leaf;
-                  return (
-                    <div key={item.label} className="pdp-highlight">
-                      <Icon size={20} strokeWidth={1.45} aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </div>
-                  );
-                })}
-              </div>
+              {highlights.length > 0 && (
+                <div className="pdp-highlights" aria-label="Product purity highlights">
+                  {highlights.map((item) => {
+                    const Icon = HIGHLIGHT_ICONS[item.icon] || Leaf;
+                    return (
+                      <div key={item.label} className="pdp-highlight">
+                        <Icon size={20} strokeWidth={1.45} aria-hidden="true" />
+                        <span>{item.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* PIN Code Serviceability Check */}
               <form className="pdp-pin" onSubmit={handlePinCheck}>
@@ -350,13 +387,20 @@ export default function ProductDetailPage() {
                   {openAccordion === 'ingredients' && (
                     <div className="pdp-accordion__panel">
                       <p>
-                        <strong>Ingredients:</strong> {product.details.ingredients}
+                        <strong>Ingredients:</strong>{' '}
+                        {product.details?.ingredients || `100% pure ${product.name}`}
                       </p>
                       <p>
-                        <strong>Storage:</strong> {product.details.storage}
+                        <strong>Storage:</strong>{' '}
+                        {product.details?.storage ||
+                          product.storage ||
+                          'Store in a cool, dry place away from direct sunlight.'}
                       </p>
                       <p>
-                        <strong>Best Before:</strong> {product.details.shelfLife}
+                        <strong>Best Before:</strong>{' '}
+                        {product.details?.shelfLife ||
+                          product.shelfLife ||
+                          '9 months from packaging'}
                       </p>
                     </div>
                   )}

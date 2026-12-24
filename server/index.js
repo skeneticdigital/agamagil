@@ -234,6 +234,11 @@ async function fetchFullStore() {
       imageAlt: `${p.name} — Agamagil`,
       shelfLife: p.shelf_life || '',
       storage: p.storage_note || '',
+      details: {
+        ingredients: `100% pure ${p.name}`,
+        storage: p.storage_note || 'Store in a cool, dry place away from direct sunlight.',
+        shelfLife: p.shelf_life || '9 months from packaging',
+      },
       rating: Number(p.rating) || 5,
       reviewCount: Number(p.review_count) || 1,
       deletedAt: p.deleted_at ? new Date(p.deleted_at).toISOString() : null,
@@ -574,6 +579,73 @@ app.delete('/api/invoices/:id', async (req, res) => {
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Forgot Password Email (SMTP via Nodemailer — sends to ANY email address)
+app.post('/api/auth/forgot-password', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Please enter a valid email address.' });
+  }
+
+  const smtpUser = String(process.env.SMTP_USER || '').trim();
+  const smtpPass = String(process.env.SMTP_PASS || '').replace(/\s+/g, '');
+  const smtpHost = String(process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const smtpPort = Number(process.env.SMTP_PORT || 465);
+  const smtpFromName = String(process.env.SMTP_FROM_NAME || 'Agamagil').trim();
+
+  if (!smtpUser || !smtpPass) {
+    return res.status(503).json({
+      error:
+        'Email sending is not configured yet. Add SMTP_USER and SMTP_PASS (16-char Gmail App Password) in .env.local and restart the backend server.',
+    });
+  }
+
+  try {
+    const nodemailer = await import('nodemailer');
+    const transporter = nodemailer.default.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+
+    const resetToken = Buffer.from(
+      JSON.stringify({ email, exp: Date.now() + 30 * 60 * 1000 })
+    ).toString('base64url');
+    const baseUrl = req.headers.origin || 'http://localhost:5173';
+    const resetLink = `${baseUrl}/account?reset=${resetToken}`;
+
+    await transporter.sendMail({
+      from: `"${smtpFromName}" <${smtpUser}>`,
+      to: email,
+      subject: 'Agamagil — Password Reset Link',
+      text: `We received a request to reset your Agamagil password for ${email}.\n\nOpen this link to set a new password (valid for 30 minutes):\n${resetLink}\n\nIf you did not request this, you can safely ignore this email.`,
+      html: `
+        <div style="font-family:Georgia,serif;color:#123B2A;background:#F1EEE3;padding:28px;border-radius:10px;max-width:520px;margin:0 auto;border:1px solid #d9d2bf;">
+          <h2 style="margin-top:0;color:#123B2A;">Reset your Agamagil password</h2>
+          <p style="line-height:1.6;">We received a request to reset the password for <strong>${email}</strong>.</p>
+          <p style="margin:24px 0;">
+            <a href="${resetLink}" style="background:#123B2A;color:#FAF8F2;padding:12px 24px;text-decoration:none;border-radius:6px;display:inline-block;font-family:Arial,sans-serif;font-weight:600;">
+              Reset Password
+            </a>
+          </p>
+          <p style="font-size:12px;color:#5A4B3C;line-height:1.5;">This link is valid for 30 minutes. If the button does not work, copy and paste this link into your browser:<br />${resetLink}</p>
+          <p style="font-size:12px;color:#5A4B3C;margin-top:16px;">If you did not request this, you can safely ignore this email.</p>
+        </div>
+      `,
+    });
+
+    return res.json({ ok: true });
+  } catch (err) {
+    if (err.code === 'EAUTH') {
+      return res.status(500).json({
+        error:
+          'SMTP authentication failed. For Gmail, use a 16-character App Password (not your normal Gmail password).',
+      });
+    }
+    return res.status(500).json({ error: `Failed to send email: ${err.message}` });
   }
 });
 

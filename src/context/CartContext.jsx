@@ -33,12 +33,24 @@ export function CartProvider({ children }) {
     const key = `${product.id}__${variant.id}`;
     const safeQty = Math.max(1, Number(quantity) || 1);
 
+    const maxStock =
+      typeof variant?.stock === 'number'
+        ? Math.max(0, variant.stock)
+        : variant?.inStock === false
+          ? 0
+          : 99;
+    if (maxStock <= 0) return;
+
     setItems((prev) => {
       const existing = prev.find((entry) => entry.key === key);
       if (existing) {
         return prev.map((entry) =>
           entry.key === key
-            ? { ...entry, quantity: entry.quantity + safeQty }
+            ? {
+                ...entry,
+                maxStock,
+                quantity: Math.min(maxStock, entry.quantity + safeQty),
+              }
             : entry
         );
       }
@@ -54,7 +66,8 @@ export function CartProvider({ children }) {
           variantId: variant.id,
           variantLabel: variant.label,
           price: variant.price,
-          quantity: safeQty,
+          maxStock,
+          quantity: Math.min(maxStock, safeQty),
         },
       ];
     });
@@ -71,9 +84,11 @@ export function CartProvider({ children }) {
       return;
     }
     setItems((prev) =>
-      prev.map((entry) =>
-        entry.key === key ? { ...entry, quantity: Math.min(99, qty) } : entry
-      )
+      prev.map((entry) => {
+        if (entry.key !== key) return entry;
+        const limit = typeof entry.maxStock === 'number' ? entry.maxStock : 99;
+        return { ...entry, quantity: Math.min(limit, qty) };
+      })
     );
   };
 
