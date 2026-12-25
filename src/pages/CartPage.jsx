@@ -322,12 +322,14 @@ export default function CartPage() {
                 </div>
 
                 <div className="cart-actions">
-                  <Link
-                    to="/checkout"
+                  <button
+                    type="button"
                     className="btn btn-primary btn-full cart-action-btn"
+                    onClick={() => handleRazorpayPayment('all')}
+                    disabled={isPaying}
                   >
-                    CONTINUE TO CHECKOUT
-                  </Link>
+                    {isPaying ? 'OPENING RAZORPAY...' : 'CONTINUE TO CHECKOUT'}
+                  </button>
 
                   <p className="cart-guest-note">
                     Guest checkout enabled — no sign-in required.
@@ -420,44 +422,6 @@ export default function CartPage() {
                         d="M19 4.5a9.48 9.48 0 0 0 0 15 9.48 9.48 0 0 0 0-15z"
                         fill="#FF5F00"
                       />
-                    </svg>
-                  </button>
-
-                  {/* Cash on Delivery */}
-                  <button
-                    type="button"
-                    className={`cart-pay-icon cart-pay-icon--cod ${codOpen ? 'is-active' : ''}`}
-                    title="Order with Cash on Delivery"
-                    onClick={() => {
-                      setPaymentError('');
-                      setCodOpen((prev) => !prev);
-                    }}
-                  >
-                    <svg viewBox="0 0 64 24" width="54" height="20" aria-label="Cash on Delivery">
-                      <text
-                        x="32"
-                        y="10"
-                        textAnchor="middle"
-                        fill="#1A1A1A"
-                        fontFamily="Arial, Helvetica, sans-serif"
-                        fontWeight="700"
-                        fontSize="7.5"
-                        letterSpacing="0.4"
-                      >
-                        CASH ON
-                      </text>
-                      <text
-                        x="32"
-                        y="19"
-                        textAnchor="middle"
-                        fill="#1A1A1A"
-                        fontFamily="Arial, Helvetica, sans-serif"
-                        fontWeight="700"
-                        fontSize="7.5"
-                        letterSpacing="0.4"
-                      >
-                        DELIVERY
-                      </text>
                     </svg>
                   </button>
 

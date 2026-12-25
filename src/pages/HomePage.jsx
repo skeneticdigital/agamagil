@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Minus, Plus } from 'lucide-react';
 import Hero from '../components/Hero';
-import CategoryStrip from '../components/CategoryStrip';
 import ProductCard from '../components/ProductCard';
 import StarRating from '../components/StarRating';
 import Reveal from '../components/Reveal';
@@ -103,75 +102,86 @@ const STRAIGHT_ANSWERS = [
 ];
 
 export default function HomePage() {
-  const { products, categoryNames, reviews, faqs } = useStore();
-  const [selectedCategory, setSelectedCategory] = useState('All');
+  const { products, categories, faqs, reviews } = useStore();
   const [openFaq, setOpenFaq] = useState(0);
 
-  const visibleProducts =
-    selectedCategory === 'All'
-      ? products.slice(0, 6)
-      : products.filter((p) => p.category === selectedCategory);
+  const categoryCards = categories.map((cat) => {
+    const firstProd = products.find((p) => p.category === cat.name);
+    const count = products.filter((p) => p.category === cat.name).length;
+    return {
+      ...cat,
+      image: firstProd?.image || IMAGES.about.craft,
+      count,
+    };
+  });
+
+  const mostLovedProducts = products.slice(0, 6);
 
   return (
     <div className="page-enter">
-      {/* 1. Bright Editorial Hero Carousel (Auto-slides every 2s) */}
+      {/* 1. Static Right-Side Editorial Hero */}
       <Hero />
 
-      {/* 2. Horizontal Shop by Category Strip */}
+      {/* 2. Shop by Staple (GetPured-Style Image Cards with Dark Green Bar & Hover Arrow) */}
       <Reveal>
-        <CategoryStrip />
+        <section className="section home-categories" aria-labelledby="home-categories-heading">
+          <div className="container">
+            <div className="section-header-centered home-staple-header">
+              <h2 id="home-categories-heading" className="section-title home-staple-title">
+                SHOP BY CATEGORY
+              </h2>
+            </div>
+
+            <div className="home-cat-grid">
+              {categoryCards.map((cat) => (
+                <Link
+                  key={cat.id}
+                  to={`/shop?category=${encodeURIComponent(cat.name)}`}
+                  className="home-cat-card"
+                >
+                  <div className="home-cat-card__media">
+                    <img src={cat.image} alt={cat.name} loading="lazy" />
+                  </div>
+                  <div className="home-cat-card__bar">
+                    <span className="home-cat-card__title">{cat.name}</span>
+                    <ArrowRight
+                      size={15}
+                      strokeWidth={1.8}
+                      className="home-cat-card__arrow"
+                      aria-hidden="true"
+                    />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
       </Reveal>
 
-      {/* 3. Pantry Collection Showcase With Clean Category Tabs */}
+      {/* 3. Customer Picks Horizontal Strip (Compact GetPured Style) */}
       <Reveal>
-        <section className="section home-products" aria-labelledby="home-products-heading">
+        <section className="section home-products" aria-labelledby="home-picks-heading">
           <div className="container">
             <div className="section-header">
               <div>
-                <span className="eyebrow">The Pantry Collection</span>
-                <h2 id="home-products-heading" className="section-title">
-                  Everyday essentials, kept pure
+                <span className="eyebrow">Recommendations</span>
+                <h2 id="home-picks-heading" className="section-title home-picks-title">
+                  CUSTOMER PICKS
                 </h2>
-                <p className="section-subtitle">
-                  Small-batch oils, Kangeyam ghee, whole spices, masala powders, and
-                  natural dry fruits crafted for daily family kitchens.
-                </p>
               </div>
               <Link to="/shop" className="text-link">
-                <span>View All {products.length} Products</span>
+                <span>View All</span>
                 <ArrowRight size={15} strokeWidth={1.7} aria-hidden="true" />
               </Link>
             </div>
 
-            <div className="home-category-bar" role="tablist" aria-label="Filter homepage collection">
-              {categoryNames.map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  role="tab"
-                  aria-selected={selectedCategory === category}
-                  className={`home-category-tab ${selectedCategory === category ? 'is-active' : ''}`}
-                  onClick={() => setSelectedCategory(category)}
-                >
-                  {category}
-                </button>
+            <div className="home-picks-scroll">
+              {products.slice(0, 8).map((product) => (
+                <div key={product.id} className="home-picks-item">
+                  <ProductCard product={product} />
+                </div>
               ))}
             </div>
-
-            <div className="products-grid">
-              {visibleProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
-
-            {selectedCategory === 'All' && products.length > 6 && (
-              <div className="home-products__more">
-                <Link to="/shop" className="btn btn-secondary">
-                  <span>Browse All {products.length} Essentials</span>
-                  <ArrowRight size={15} strokeWidth={1.75} aria-hidden="true" />
-                </Link>
-              </div>
-            )}
           </div>
         </section>
       </Reveal>

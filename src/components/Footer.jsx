@@ -119,37 +119,6 @@ export default function Footer() {
               </a>
             </li>
           </ul>
-
-          <div className="site-footer__socials-block">
-            <h4 className="site-footer__sub-heading">Socials</h4>
-            <div className="site-footer__social-icons" aria-label="Social media">
-              {siteConfig.social.map((network) =>
-                network.url ? (
-                  <a
-                    key={network.id}
-                    href={network.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="site-footer__social-icon"
-                    aria-label={network.label}
-                    title={network.label}
-                  >
-                    <SocialIcon id={network.id} />
-                  </a>
-                ) : (
-                  <Link
-                    key={network.id}
-                    to="/contact"
-                    className="site-footer__social-icon"
-                    aria-label={network.label}
-                    title={network.label}
-                  >
-                    <SocialIcon id={network.id} />
-                  </Link>
-                )
-              )}
-            </div>
-          </div>
         </div>
       </div>
 

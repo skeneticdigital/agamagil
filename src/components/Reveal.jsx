@@ -20,11 +20,9 @@ export default function Reveal({ children, className = '', delay = 0 }) {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-        }
+        setVisible(entry.isIntersecting);
       },
-      { threshold: 0.08, rootMargin: '0px 0px -70px 0px' }
+      { threshold: 0.06, rootMargin: '0px 0px -40px 0px' }
     );
 
     observer.observe(node);

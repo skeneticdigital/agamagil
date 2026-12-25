@@ -47,11 +47,11 @@
   --color-nature-tint: rgba(128, 132, 3, 0.1);
   --color-overlay: rgba(13, 51, 36, 0.4);
 
-  /* Typography Families */
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  /* Typography Families — Clean, High-Readability Pairing */
+  --font-display: Georgia, 'Times New Roman', serif;
   --font-serif-support: Georgia, 'Times New Roman', serif;
-  --font-body: 'Sont', 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    'Noto Sans Tamil', sans-serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, 'Noto Sans Tamil', sans-serif;
   --font-tamil: 'Noto Sans Tamil', var(--font-body);
 
   /* Restrained Editorial Type Scale */

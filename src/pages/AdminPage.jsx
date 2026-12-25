@@ -57,6 +57,14 @@ const WEIGHT_UNITS = [
   'pcs',
 ];
 
+function getUnitsForCategory(catName) {
+  const lower = String(catName || '').toLowerCase();
+  if (lower.includes('oil') || lower.includes('ghee') || lower.includes('liquid')) {
+    return ['ml', 'L'];
+  }
+  return ['g', 'kg', 'mg', 'pcs'];
+}
+
 function parseWeightLabel(label) {
   const raw = String(label || '').trim();
   const match = raw.match(/^([\d.]+)\s*(.+)$/);
@@ -74,12 +82,13 @@ function createEmptyProduct(defaultCategory) {
     name: '',
     tamilName: '',
     category: defaultCategory || 'Oils & Ghee',
-    image: IMAGES.products.ghee.main,
-    gallery: [IMAGES.products.ghee.main],
-    shelfLife: '9 months from packaging',
-    storage: 'Store in a cool, dry place away from direct sunlight.',
+    image: '',
+    gallery: [],
+    ingredients: '',
+    shelfLife: '',
+    storage: '',
     variants: [
-      { id: `var-${Date.now()}-1`, label: '100 g', price: 245, stock: 10, inStock: true, unitNote: '₹245.00 per 100 g' },
+      { id: `var-${Date.now()}-1`, label: '100 g', price: '', stock: 10, inStock: true, unitNote: '' },
     ],
   };
 }
@@ -220,6 +229,9 @@ export default function AdminPage() {
 
   const handleLogout = () => {
     setIsAuthed(false);
+    setLoginUser('');
+    setLoginPass('');
+    setLoginError('');
     try {
       sessionStorage.removeItem(AUTH_KEY);
     } catch {
@@ -582,16 +594,18 @@ export default function AdminPage() {
             <span className="eyebrow">Agamagil Store Control</span>
             <h1 className="admin-login-title">Admin Sign In</h1>
 
-          <form className="admin-login-form" onSubmit={handleLogin}>
+          <form className="admin-login-form" onSubmit={handleLogin} autoComplete="off">
             <div className="form-field">
               <label htmlFor="admin-user" className="form-label">Username</label>
               <input
                 id="admin-user"
+                name="agamagil_admin_user"
                 type="text"
                 className="form-input"
+                autoComplete="off"
                 value={loginUser}
                 onChange={(e) => setLoginUser(e.target.value)}
-                placeholder="agamagil@2026"
+                placeholder="Enter admin username"
                 required
               />
             </div>
@@ -1004,11 +1018,17 @@ export default function AdminPage() {
                         className="admin-selected-img-preview admin-selected-img-btn"
                         onClick={() => setActiveTab('bulk')}
                       >
-                        <img
-                          src={editingProduct.image || mediaLibrary[0]?.url}
-                          alt="Selected preview"
-                          className="admin-prod-thumb"
-                        />
+                        {(editingProduct.image || editingProduct.gallery?.[0]) ? (
+                          <img
+                            src={editingProduct.image || editingProduct.gallery[0]}
+                            alt="Selected preview"
+                            className="admin-prod-thumb"
+                          />
+                        ) : (
+                          <span className="admin-prod-thumb" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'var(--color-surface)' }}>
+                            <Upload size={16} />
+                          </span>
+                        )}
                         <span className="admin-muted">
                           Click to open Gallery &amp; pick product images →
                         </span>
@@ -1058,14 +1078,57 @@ export default function AdminPage() {
                         <div
                           key={`${idx}-${imgUrl.slice(0, 18)}`}
                           className={`admin-media-tile admin-media-tile--manage ${idx === 0 ? 'is-selected' : ''}`}
+                          onClick={() => {
+                            if (idx === 0) return;
+                            const next = [imgUrl, ...(editingProduct.gallery || []).filter((_, i) => i !== idx)];
+                            setEditingProduct({ ...editingProduct, gallery: next, image: next[0] });
+                            showToast('Moved image to Main cover photo.');
+                          }}
+                          title={idx === 0 ? 'Main cover photo' : 'Click to make this the Main cover photo'}
                         >
                           <img src={imgUrl} alt={`Product view ${idx + 1}`} />
                           <span>{idx === 0 ? 'Main (1/5)' : `Sub ${idx + 1}/5`}</span>
+                          <label
+                            className="adm-mini-btn"
+                            style={{ cursor: 'pointer', marginTop: '2px' }}
+                            onClick={(ev) => ev.stopPropagation()}
+                          >
+                            <span>Replace</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              hidden
+                              onChange={(ev) => {
+                                const file = ev.target.files?.[0];
+                                ev.target.value = '';
+                                if (!file) return;
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  const nextUrl = String(reader.result || '');
+                                  setEditingProduct((prev) => {
+                                    const nextGal = (prev.gallery || []).map((u, i) =>
+                                      i === idx ? nextUrl : u
+                                    );
+                                    return {
+                                      ...prev,
+                                      gallery: nextGal,
+                                      image: nextGal[0] || prev.image,
+                                    };
+                                  });
+                                  showToast(`Replaced image ${idx + 1}.`);
+                                };
+                                reader.readAsDataURL(file);
+                              }}
+                            />
+                          </label>
                           {(editingProduct.gallery || []).length > 1 && (
                             <button
                               type="button"
                               className="admin-media-del"
-                              onClick={() => handleRemoveSubImage(idx)}
+                              onClick={(ev) => {
+                                ev.stopPropagation();
+                                handleRemoveSubImage(idx);
+                              }}
                               aria-label={`Remove image ${idx + 1}`}
                             >
                               <X size={13} />
@@ -1123,12 +1186,16 @@ export default function AdminPage() {
                             <select
                               className="form-input"
                               aria-label="Measurement unit"
-                              value={unit}
+                              value={
+                                getUnitsForCategory(editingProduct.category).includes(unit)
+                                  ? unit
+                                  : getUnitsForCategory(editingProduct.category)[0]
+                              }
                               onChange={(e) =>
                                 handleVariantChange(idx, 'label', `${amount || 1} ${e.target.value}`.trim())
                               }
                             >
-                              {WEIGHT_UNITS.map((u) => (
+                              {getUnitsForCategory(editingProduct.category).map((u) => (
                                 <option key={u} value={u}>
                                   {u}
                                 </option>
@@ -1176,6 +1243,56 @@ export default function AdminPage() {
                           </div>
                         );
                       })}
+                    </div>
+                  </div>
+
+                  {/* Optional Additional Information (Future Ready) */}
+                  <div className="admin-variants-box">
+                    <div className="admin-variants-box__head">
+                      <div>
+                        <h3>Optional Additional Information (Future Ready)</h3>
+                        <p className="admin-muted">
+                          All fields below are optional. Empty fields will NOT be shown on the storefront.
+                        </p>
+                      </div>
+                    </div>
+                    <div className="admin-form-grid">
+                      <div className="form-field">
+                        <label className="form-label">Ingredients (optional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={editingProduct.ingredients || ''}
+                          onChange={(e) =>
+                            setEditingProduct({ ...editingProduct, ingredients: e.target.value })
+                          }
+                          placeholder="Leave empty if not needed"
+                        />
+                      </div>
+                      <div className="form-field">
+                        <label className="form-label">Shelf Life (optional)</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={editingProduct.shelfLife || ''}
+                          onChange={(e) =>
+                            setEditingProduct({ ...editingProduct, shelfLife: e.target.value })
+                          }
+                          placeholder="e.g. 9 months from packaging"
+                        />
+                      </div>
+                    </div>
+                    <div className="form-field" style={{ marginTop: '0.85rem' }}>
+                      <label className="form-label">Storage Instructions (optional)</label>
+                      <textarea
+                        className="form-textarea"
+                        style={{ minHeight: '72px' }}
+                        value={editingProduct.storage || ''}
+                        onChange={(e) =>
+                          setEditingProduct({ ...editingProduct, storage: e.target.value })
+                        }
+                        placeholder="Leave empty if not needed"
+                      />
                     </div>
                   </div>
 
@@ -1264,9 +1381,15 @@ export default function AdminPage() {
                         </div>
 
                         <div className="admin-preview-details">
-                          <p><strong>Ingredients:</strong> 100% pure {editingProduct.name || 'Product'}</p>
-                          <p><strong>Shelf Life:</strong> {editingProduct.shelfLife || '9 months from packaging'}</p>
-                          <p><strong>Storage:</strong> {editingProduct.storage || 'Store in a cool, dry place away from direct sunlight.'}</p>
+                          {editingProduct.ingredients?.trim() && (
+                            <p><strong>Ingredients:</strong> {editingProduct.ingredients}</p>
+                          )}
+                          {editingProduct.shelfLife?.trim() && (
+                            <p><strong>Shelf Life:</strong> {editingProduct.shelfLife}</p>
+                          )}
+                          {editingProduct.storage?.trim() && (
+                            <p><strong>Storage:</strong> {editingProduct.storage}</p>
+                          )}
                           <p><strong>Gallery:</strong> {(editingProduct.gallery || []).length} / 5 images attached</p>
                         </div>
                       </div>
@@ -1282,11 +1405,17 @@ export default function AdminPage() {
                       <th>Product</th>
                       <th>Category</th>
                       <th>Weights &amp; Prices</th>
+                      <th>Stock</th>
                       <th>Actions</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredProducts.map((p) => (
+                    {filteredProducts.map((p) => {
+                      const totalStock = (p.variants || []).reduce(
+                        (sum, v) => sum + (typeof v.stock === 'number' ? v.stock : v.inStock === false ? 0 : 10),
+                        0
+                      );
+                      return (
                       <tr key={p.id}>
                         <td>
                           <div className="admin-prod-cell">
@@ -1306,6 +1435,19 @@ export default function AdminPage() {
                               </span>
                             ))}
                           </div>
+                        </td>
+                        <td>
+                          <span
+                            className={`admin-count-badge tabular-nums ${
+                              totalStock <= 0
+                                ? 'admin-stock-out'
+                                : totalStock <= 5
+                                  ? 'admin-stock-low'
+                                  : ''
+                            }`}
+                          >
+                            {totalStock <= 0 ? 'Sold out' : totalStock <= 5 ? `Only ${totalStock} left` : `${totalStock} in stock`}
+                          </span>
                         </td>
                         <td>
                           <div className="admin-row-actions">
@@ -1333,7 +1475,8 @@ export default function AdminPage() {
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AlertCircle, Check, Eye, EyeOff, LogOut } from 'lucide-react';
+import { IMAGES } from '../config/images';
 import './AccountPage.css';
 
 const CUSTOMER_STORAGE_KEY = 'agamagil_customer_v1';
@@ -150,6 +151,21 @@ export default function AccountPage() {
               <span className="breadcrumb-current">Account</span>
             </nav>
 
+            <div className="account-split">
+            <div className="account-split__media" aria-hidden="true">
+              <img
+                src={IMAGES.hero.main}
+                alt=""
+                className="account-split__img"
+              />
+              <div className="account-split__overlay">
+                <span className="account-split__eyebrow">இயற்கையின் உண்மை சுவை</span>
+                <p className="account-split__tagline">
+                  Pure staples for <span>every kitchen</span>
+                </p>
+              </div>
+            </div>
+
             <div className="account-card">
               <span className="eyebrow">Signed In</span>
               <h1 className="account-card__title">Welcome, {customer.name}</h1>
@@ -176,6 +192,7 @@ export default function AccountPage() {
               </div>
             </div>
           </div>
+          </div>
         </section>
       </div>
     );
@@ -191,7 +208,22 @@ export default function AccountPage() {
             <span className="breadcrumb-current">Account</span>
           </nav>
 
-          <div className="account-card">
+          <div className="account-split">
+            <div className="account-split__media" aria-hidden="true">
+              <img
+                src={IMAGES.hero.main}
+                alt=""
+                className="account-split__img"
+              />
+              <div className="account-split__overlay">
+                <span className="account-split__eyebrow">இயற்கையின் உண்மை சுவை</span>
+                <p className="account-split__tagline">
+                  Pure staples for <span>every kitchen</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="account-card">
             <span className="eyebrow">Customer Account</span>
 
             {mode === 'login' && (
@@ -489,6 +521,7 @@ export default function AccountPage() {
                   </button>
                 </p>
               )}
+            </div>
             </div>
           </div>
         </div>

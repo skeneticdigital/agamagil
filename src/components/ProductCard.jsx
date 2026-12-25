@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Heart, ShoppingBag } from 'lucide-react';
+import { Check, Heart, Minus, Plus, ShoppingBag } from 'lucide-react';
 import { formatPrice } from '../config/siteConfig';
 import { getDefaultVariant } from '../data/products';
 import { useCart } from '../context/CartContext';
@@ -14,6 +14,7 @@ export default function ProductCard({ product }) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { getReviewStats } = useReviews();
   const [justAdded, setJustAdded] = useState(false);
+  const [qty, setQty] = useState(1);
 
   const defaultVariant = getDefaultVariant(product);
   const saved = isInWishlist(product.id);
@@ -29,7 +30,7 @@ export default function ProductCard({ product }) {
 
   const handleAddToCart = () => {
     if (isSoldOut) return;
-    addToCart(product, defaultVariant, 1, { openDrawer: true });
+    addToCart(product, defaultVariant, qty, { openDrawer: true });
     setJustAdded(true);
     window.setTimeout(() => setJustAdded(false), 1600);
   };
@@ -67,12 +68,6 @@ export default function ProductCard({ product }) {
       </div>
 
       <div className="product-card__body">
-        <div className="product-card__meta">
-          <span className="product-card__category">{product.category}</span>
-          <span className="product-card__sep" aria-hidden="true">·</span>
-          <span className="product-card__weight">{defaultVariant.label}</span>
-        </div>
-
         <div className="product-card__title-row">
           <h3 className="product-card__title">
             <Link to={`/product/${product.slug}`}>{product.name}</Link>
@@ -106,12 +101,34 @@ export default function ProductCard({ product }) {
             </span>
           </div>
 
-          <button
-            type="button"
-            className={`btn btn-primary product-card__cta ${justAdded ? 'is-added' : ''}`}
-            onClick={handleAddToCart}
-            disabled={isSoldOut}
-          >
+          <div className="product-card__actions">
+            {!isSoldOut && (
+              <div className="product-card__qty" aria-label="Select quantity">
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  aria-label="Decrease quantity"
+                >
+                  <Minus size={12} strokeWidth={2} />
+                </button>
+                <span className="tabular-nums">{qty}</span>
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.min(totalStock, q + 1))}
+                  disabled={qty >= totalStock}
+                  aria-label="Increase quantity"
+                >
+                  <Plus size={12} strokeWidth={2} />
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              className={`btn btn-primary product-card__cta ${justAdded ? 'is-added' : ''}`}
+              onClick={handleAddToCart}
+              disabled={isSoldOut}
+            >
             {justAdded ? (
               <>
                 <Check size={15} strokeWidth={1.9} aria-hidden="true" />
@@ -123,7 +140,8 @@ export default function ProductCard({ product }) {
                 <span>Add to Cart</span>
               </>
             )}
-          </button>
+            </button>
+          </div>
         </div>
       </div>
     </article>

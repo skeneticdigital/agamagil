@@ -129,6 +129,24 @@ async function initDatabase() {
     connectionLimit: 10,
   });
 
+  // 2b. Safe column migrations (preserves all existing records)
+  const ensureColumn = async (table, column, definition) => {
+    const [cols] = await pool.query(
+      'SELECT COUNT(*) AS cnt FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+      [DB_CONFIG.database, table, column]
+    );
+    if (cols[0].cnt === 0) {
+      await pool.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+      console.log(`Migrated: added ${table}.${column}`);
+    }
+  };
+  await ensureColumn('products', 'description', 'TEXT');
+  await ensureColumn('products', 'unit', "VARCHAR(40) DEFAULT 'g'");
+  await ensureColumn('products', 'unit_note', "VARCHAR(255) DEFAULT ''");
+  await ensureColumn('products', 'ingredients', 'TEXT');
+  await ensureColumn('products', 'custom_info_json', 'JSON');
+  await ensureColumn('product_variants', 'stock', 'INT DEFAULT 10');
+
   // 3. Auto-seed if categories table is empty
   const [catCountRows] = await pool.query('SELECT COUNT(*) AS cnt FROM categories');
   if (catCountRows[0].cnt === 0) {
@@ -211,6 +229,8 @@ async function fetchFullStore() {
       id: v.id,
       label: v.weight_label,
       price: Number(v.price),
+      stock: typeof v.stock === 'number' ? v.stock : 10,
+      inStock: (typeof v.stock === 'number' ? v.stock : 10) > 0,
       unitNote: v.unit_note || '',
     });
   }
@@ -223,21 +243,34 @@ async function fetchFullStore() {
     } catch {
       // ignore
     }
+    let customInfo = [];
+    try {
+      const parsedInfo =
+        typeof p.custom_info_json === 'string' ? JSON.parse(p.custom_info_json) : p.custom_info_json;
+      if (Array.isArray(parsedInfo)) customInfo = parsedInfo;
+    } catch {
+      // ignore
+    }
     return {
       id: p.id,
       slug: p.slug,
       name: p.name,
       tamilName: p.tamil_name || '',
       category: catMap[p.category_id] || 'Oils & Ghee',
+      description: p.description || '',
+      unit: p.unit || 'g',
+      unitNote: p.unit_note || '',
       image: p.image_url,
       gallery,
       imageAlt: `${p.name} — Agamagil`,
+      ingredients: p.ingredients || '',
       shelfLife: p.shelf_life || '',
       storage: p.storage_note || '',
+      customInfo,
       details: {
-        ingredients: `100% pure ${p.name}`,
+        ingredients: p.ingredients || `100% pure ${p.name}`,
         storage: p.storage_note || 'Store in a cool, dry place away from direct sunlight.',
-        shelfLife: p.shelf_life || '9 months from packaging',
+        shelfLife: p.shelf_life || '',
       },
       rating: Number(p.rating) || 5,
       reviewCount: Number(p.review_count) || 1,
@@ -322,26 +355,37 @@ async function upsertProductInDb(p) {
   const catId = cats[0]?.id || slugify(p.category || 'oils-ghee');
 
   await pool.query(
-    `INSERT INTO products (id, slug, name, tamil_name, category_id, image_url, gallery_json, shelf_life, storage_note, rating, review_count)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO products
+      (id, slug, name, tamil_name, category_id, description, unit, unit_note, image_url, gallery_json, ingredients, shelf_life, storage_note, custom_info_json, rating, review_count)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
        name = VALUES(name),
        tamil_name = VALUES(tamil_name),
        category_id = VALUES(category_id),
+       description = VALUES(description),
+       unit = VALUES(unit),
+       unit_note = VALUES(unit_note),
        image_url = VALUES(image_url),
        gallery_json = VALUES(gallery_json),
+       ingredients = VALUES(ingredients),
        shelf_life = VALUES(shelf_life),
-       storage_note = VALUES(storage_note)`,
+       storage_note = VALUES(storage_note),
+       custom_info_json = VALUES(custom_info_json)`,
     [
       p.id,
       p.slug || slugify(p.name),
       p.name,
       p.tamilName || '',
       catId,
-      p.image || '/images/products/groundnut-oil-1.jpg',
-      JSON.stringify(p.gallery || [p.image]),
-      p.shelfLife || '9 months from packaging',
+      p.description || '',
+      p.unit || 'g',
+      p.unitNote || '',
+      p.image || '',
+      JSON.stringify(Array.isArray(p.gallery) ? p.gallery.slice(0, 4) : p.image ? [p.image] : []),
+      p.ingredients || '',
+      p.shelfLife || '',
       p.storage || '',
+      JSON.stringify(Array.isArray(p.customInfo) ? p.customInfo : []),
       p.rating || 5,
       p.reviewCount || 1,
     ]
@@ -351,12 +395,27 @@ async function upsertProductInDb(p) {
   const variants = p.variants || [];
   for (let i = 0; i < variants.length; i++) {
     const v = variants[i];
+    const stockVal = typeof v.stock === 'number' ? Math.max(0, Math.floor(v.stock)) : 10;
     await pool.query(
-      'INSERT INTO product_variants (id, product_id, weight_label, price, unit_note, sort_order) VALUES (?, ?, ?, ?, ?, ?)',
-      [v.id || `${p.id}-v-${i}`, p.id, v.label, Number(v.price) || 0, v.unitNote || '', i]
+      'INSERT INTO product_variants (id, product_id, weight_label, price, stock, unit_note, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [v.id || `${p.id}-v-${i}`, p.id, v.label, Number(v.price) || 0, stockVal, v.unitNote || '', i]
     );
   }
 }
+
+app.put('/api/products/:id/gallery', async (req, res) => {
+  try {
+    const gallery = Array.isArray(req.body?.gallery) ? req.body.gallery.filter(Boolean).slice(0, 4) : [];
+    const mainImage = req.body?.image || gallery[0] || '';
+    await pool.query(
+      'UPDATE products SET image_url = ?, gallery_json = ? WHERE id = ?',
+      [mainImage, JSON.stringify(gallery), req.params.id]
+    );
+    res.json({ ok: true, image: mainImage, gallery });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
 app.post('/api/products', async (req, res) => {
   try {
