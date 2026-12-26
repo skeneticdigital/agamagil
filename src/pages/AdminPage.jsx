@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Bell,
@@ -27,6 +27,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { formatPrice, siteConfig } from '../config/siteConfig';
 import { IMAGES } from '../config/images';
+import AdminImageSlider from '../components/admin/AdminImageSlider';
 import './AdminPage.css';
 
 const ADMIN_USER = 'agamagil@2026';
@@ -137,6 +138,39 @@ export default function AdminPage() {
   const [loginError, setLoginError] = useState('');
   const [selectedInvoice, setSelectedInvoice] = useState(null);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [dragImgIdx, setDragImgIdx] = useState(null);
+  const [dragOverImgIdx, setDragOverImgIdx] = useState(null);
+  const mainSwipeStartXRef = useRef(null);
+
+  const reorderGallery = (fromIdx, toIdx) => {
+    if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
+    setEditingProduct((prev) => {
+      if (!prev) return prev;
+      const arr = [...(prev.gallery || [])];
+      if (fromIdx < 0 || fromIdx >= arr.length || toIdx < 0 || toIdx >= arr.length) return prev;
+      const [moved] = arr.splice(fromIdx, 1);
+      arr.splice(toIdx, 0, moved);
+      return { ...prev, gallery: arr, image: arr[0] || prev.image };
+    });
+  };
+
+  const swipeMainImage = (dir) => {
+    setEditingProduct((prev) => {
+      if (!prev) return prev;
+      const arr = [...(prev.gallery || [])];
+      if (arr.length < 2) return prev;
+      if (dir > 0) {
+        // Swipe left -> next image becomes Main
+        const first = arr.shift();
+        arr.push(first);
+      } else {
+        // Swipe right -> previous (last) image becomes Main
+        const last = arr.pop();
+        arr.unshift(last);
+      }
+      return { ...prev, gallery: arr, image: arr[0] || prev.image };
+    });
+  };
   const [salesFilter, setSalesFilter] = useState('all'); // 'all' | 'today' | 'week' | 'month' | 'custom'
   const [salesStartDate, setSalesStartDate] = useState('');
   const [salesEndDate, setSalesEndDate] = useState('');
@@ -192,6 +226,13 @@ export default function AdminPage() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [isNewProduct, setIsNewProduct] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewFirstMode, setPreviewFirstMode] = useState(false);
+  const [formActiveSlide, setFormActiveSlide] = useState(0);
+
+  // Inline Gallery Picker Modal state
+  const [galleryModalOpen, setGalleryModalOpen] = useState(false);
+  const [gallerySearch, setGallerySearch] = useState('');
+  const [gallerySelection, setGallerySelection] = useState([]);
 
   const [bulkPreview, setBulkPreview] = useState([]);
   const [bulkError, setBulkError] = useState('');
@@ -255,6 +296,67 @@ export default function AdminPage() {
   const openAddProduct = () => {
     setEditingProduct(createEmptyProduct(categories[0]?.name));
     setIsNewProduct(true);
+  };
+
+  const openEditProductPreviewFirst = (product) => {
+    const existingGallery =
+      Array.isArray(product.gallery) && product.gallery.length > 0
+        ? product.gallery.slice(0, 5)
+        : [product.image].filter(Boolean);
+    setEditingProduct({
+      ...product,
+      gallery: existingGallery,
+      variants: (product.variants || []).map((v) => ({
+        ...v,
+        stock: typeof v.stock === 'number' ? v.stock : v.inStock === false ? 0 : 10,
+      })),
+    });
+    setIsNewProduct(false);
+    setPreviewFirstMode(true);
+    setPreviewOpen(true);
+    setFormActiveSlide(0);
+  };
+
+  const openGalleryPickerModal = () => {
+    setGallerySelection([]);
+    setGallerySearch('');
+    setGalleryModalOpen(true);
+  };
+
+  const toggleGalleryPick = (url) => {
+    const currentCount = (editingProduct?.gallery || []).length;
+    const remaining = Math.max(0, 5 - currentCount);
+    if ((editingProduct?.gallery || []).includes(url)) {
+      showToast('This image is already attached to this product.');
+      return;
+    }
+    setGallerySelection((prev) => {
+      if (prev.includes(url)) return prev.filter((u) => u !== url);
+      if (prev.length >= remaining) {
+        showToast(`You can only add ${remaining} more image(s) (max 5 total).`);
+        return prev;
+      }
+      return [...prev, url];
+    });
+  };
+
+  const confirmGallerySelection = () => {
+    if (!editingProduct || gallerySelection.length === 0) {
+      setGalleryModalOpen(false);
+      return;
+    }
+    setEditingProduct((prev) => {
+      const existing = Array.isArray(prev.gallery) ? prev.gallery : [];
+      const merged = [...existing, ...gallerySelection.filter((u) => !existing.includes(u))].slice(0, 5);
+      return {
+        ...prev,
+        gallery: merged,
+        image: prev.image || merged[0] || '',
+      };
+    });
+    showToast(`Added ${gallerySelection.length} image(s) from Gallery.`);
+    setGallerySelection([]);
+    setGalleryModalOpen(false);
   };
 
   const openEditProduct = (product) => {
@@ -652,12 +754,12 @@ export default function AdminPage() {
 
   const NAV_ITEMS = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'categories', label: `Categories (${categories.length})`, icon: FolderTree },
     { id: 'products', label: `Products (${products.length})`, icon: Package },
     { id: 'bulk', label: `Gallery (${mediaLibrary.length})`, icon: Upload },
-    { id: 'trash', label: `Trash (${trashedProducts.length})`, icon: Trash2 },
     { id: 'invoices', label: `Invoices (${invoices.length})`, icon: FileText },
-    { id: 'categories', label: `Categories (${categories.length})`, icon: FolderTree },
     { id: 'faqs', label: `FAQs (${faqs.length})`, icon: HelpCircle },
+    { id: 'trash', label: `Trash (${trashedProducts.length})`, icon: Trash2 },
   ];
 
   return (
@@ -895,14 +997,19 @@ export default function AdminPage() {
                     <Plus size={15} />
                     <span>Add New Product</span>
                   </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    onClick={() => setActiveTab('bulk')}
-                  >
+                  <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
                     <Upload size={15} />
                     <span>Bulk Upload CSV</span>
-                  </button>
+                    <input
+                      type="file"
+                      accept=".csv,.json"
+                      hidden
+                      onChange={(e) => {
+                        handleBulkFile(e);
+                        setActiveTab('bulk');
+                      }}
+                    />
+                  </label>
                   <button
                     type="button"
                     className="btn btn-secondary"
@@ -965,8 +1072,19 @@ export default function AdminPage() {
                 </button>
               </div>
 
-              {editingProduct && (
-                <form className="admin-card admin-editor" onSubmit={handleSaveProduct}>
+              {editingProduct && !previewFirstMode && (
+                <div
+                  className="admin-edit-backdrop"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label={isNewProduct ? 'Add New Product' : `Edit ${editingProduct.name}`}
+                  onClick={() => setEditingProduct(null)}
+                >
+                  <form
+                    className="admin-card admin-editor admin-edit-modal"
+                    onSubmit={handleSaveProduct}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                   <div className="admin-card__head">
                     <h2>{isNewProduct ? 'Add New Product' : `Edit: ${editingProduct.name}`}</h2>
                     <button
@@ -1016,7 +1134,7 @@ export default function AdminPage() {
                       <button
                         type="button"
                         className="admin-selected-img-preview admin-selected-img-btn"
-                        onClick={() => setActiveTab('bulk')}
+                        onClick={openGalleryPickerModal}
                       >
                         {(editingProduct.image || editingProduct.gallery?.[0]) ? (
                           <img
@@ -1052,7 +1170,7 @@ export default function AdminPage() {
                           <button
                             type="button"
                             className="btn btn-secondary"
-                            onClick={() => setActiveTab('bulk')}
+                            onClick={openGalleryPickerModal}
                           >
                             <FolderTree size={14} />
                             <span>Pick from Gallery</span>
@@ -1073,21 +1191,96 @@ export default function AdminPage() {
                         <span className="admin-count-badge">Max 5 Reached</span>
                       )}
                     </div>
+                    {(editingProduct.gallery || []).length > 0 && (
+                      <div className="admin-main-swipe-wrap">
+                        <div
+                          className="admin-main-swipe-preview"
+                          onPointerDown={(ev) => {
+                            mainSwipeStartXRef.current = ev.clientX;
+                          }}
+                          onPointerUp={(ev) => {
+                            if (mainSwipeStartXRef.current === null) return;
+                            const dx = ev.clientX - mainSwipeStartXRef.current;
+                            mainSwipeStartXRef.current = null;
+                            if (Math.abs(dx) >= 35) {
+                              swipeMainImage(dx < 0 ? 1 : -1);
+                            }
+                          }}
+                          onTouchStart={(ev) => {
+                            mainSwipeStartXRef.current = ev.touches?.[0]?.clientX ?? null;
+                          }}
+                          onTouchEnd={(ev) => {
+                            if (mainSwipeStartXRef.current === null) return;
+                            const endX = ev.changedTouches?.[0]?.clientX ?? mainSwipeStartXRef.current;
+                            const dx = endX - mainSwipeStartXRef.current;
+                            mainSwipeStartXRef.current = null;
+                            if (Math.abs(dx) >= 35) {
+                              swipeMainImage(dx < 0 ? 1 : -1);
+                            }
+                          }}
+                          title="Swipe left or right to change Main Image"
+                        >
+                          <img
+                            src={editingProduct.gallery[0]}
+                            alt="Main product preview"
+                            draggable={false}
+                          />
+                          <span className="admin-main-swipe-badge">
+                            Main (1/{(editingProduct.gallery || []).length})
+                          </span>
+                          {(editingProduct.gallery || []).length > 1 && (
+                            <span className="admin-main-swipe-hint">
+                              Swipe left / right to change main image
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
                     <div className="admin-media-grid">
                       {(editingProduct.gallery || []).map((imgUrl, idx) => (
                         <div
                           key={`${idx}-${imgUrl.slice(0, 18)}`}
-                          className={`admin-media-tile admin-media-tile--manage ${idx === 0 ? 'is-selected' : ''}`}
+                          draggable
+                          onDragStart={(ev) => {
+                            setDragImgIdx(idx);
+                            if (ev.dataTransfer) {
+                              ev.dataTransfer.effectAllowed = 'move';
+                              ev.dataTransfer.setData('text/plain', String(idx));
+                            }
+                          }}
+                          onDragOver={(ev) => {
+                            ev.preventDefault();
+                            if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+                            if (dragOverImgIdx !== idx) setDragOverImgIdx(idx);
+                          }}
+                          onDragLeave={() => {
+                            if (dragOverImgIdx === idx) setDragOverImgIdx(null);
+                          }}
+                          onDrop={(ev) => {
+                            ev.preventDefault();
+                            const from = dragImgIdx !== null ? dragImgIdx : Number(ev.dataTransfer?.getData('text/plain'));
+                            setDragImgIdx(null);
+                            setDragOverImgIdx(null);
+                            if (!Number.isNaN(from) && from !== idx) {
+                              reorderGallery(from, idx);
+                              showToast(idx === 0 ? 'Updated Main cover photo.' : 'Updated image order.');
+                            }
+                          }}
+                          onDragEnd={() => {
+                            setDragImgIdx(null);
+                            setDragOverImgIdx(null);
+                          }}
+                          className={`admin-media-tile admin-media-tile--manage admin-media-tile--draggable ${idx === 0 ? 'is-selected' : ''} ${dragImgIdx === idx ? 'is-dragging' : ''} ${dragOverImgIdx === idx && dragImgIdx !== idx ? 'is-drag-over' : ''}`}
                           onClick={() => {
                             if (idx === 0) return;
                             const next = [imgUrl, ...(editingProduct.gallery || []).filter((_, i) => i !== idx)];
                             setEditingProduct({ ...editingProduct, gallery: next, image: next[0] });
                             showToast('Moved image to Main cover photo.');
                           }}
-                          title={idx === 0 ? 'Main cover photo' : 'Click to make this the Main cover photo'}
+                          title={idx === 0 ? 'Main cover photo — drag to reorder' : 'Drag to reorder or click to set as Main'}
                         >
-                          <img src={imgUrl} alt={`Product view ${idx + 1}`} />
-                          <span>{idx === 0 ? 'Main (1/5)' : `Sub ${idx + 1}/5`}</span>
+                          <img src={imgUrl} alt={`Product view ${idx + 1}`} draggable={false} />
+                          <span>{idx === 0 ? 'Main (1/5)' : `Sub (${idx + 1}/5)`}</span>
                           <label
                             className="adm-mini-btn"
                             style={{ cursor: 'pointer', marginTop: '2px' }}
@@ -1309,55 +1502,82 @@ export default function AdminPage() {
                       Cancel
                     </button>
                     <button type="submit" className="btn btn-primary">
-                      {isNewProduct ? 'Add Product to Store' : 'Update Product'}
+                      {isNewProduct ? 'Add Product to Store' : 'Save Changes'}
                     </button>
                   </div>
                 </form>
+                </div>
               )}
 
-              {previewOpen && editingProduct && (
+                  {previewOpen && editingProduct && (
                 <div
                   className="admin-preview-backdrop"
                   role="dialog"
                   aria-modal="true"
                   aria-label="Full product preview"
-                  onClick={() => setPreviewOpen(false)}
+                  onClick={() => {
+                    setPreviewOpen(false);
+                    if (previewFirstMode) {
+                      setEditingProduct(null);
+                      setPreviewFirstMode(false);
+                    }
+                  }}
                 >
                   <div className="admin-preview-modal admin-preview-modal--full" onClick={(e) => e.stopPropagation()}>
                     <div className="admin-card__head">
                       <div>
-                        <h2>Full Storefront Preview</h2>
-                        <p className="admin-muted">How this product will appear on the main Agamagil website</p>
+                        <h2>Product Preview</h2>
+                        <p className="admin-muted">How this product appears on the main Agamagil website</p>
                       </div>
-                      <button
-                        type="button"
-                        className="admin-icon-btn"
-                        onClick={() => setPreviewOpen(false)}
-                        aria-label="Close preview"
-                      >
-                        <X size={18} />
-                      </button>
+                      <div style={{ display: 'flex', gap: '0.55rem', alignItems: 'center' }}>
+                        {previewFirstMode && (
+                          <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => {
+                              setPreviewOpen(false);
+                              setPreviewFirstMode(false);
+                            }}
+                          >
+                            <Pencil size={14} />
+                            <span>Edit Product</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="admin-icon-btn"
+                          onClick={() => {
+                            setPreviewOpen(false);
+                            if (previewFirstMode) {
+                              setEditingProduct(null);
+                              setPreviewFirstMode(false);
+                            }
+                          }}
+                          aria-label="Close preview"
+                        >
+                          <X size={18} />
+                        </button>
+                      </div>
                     </div>
                     <div className="admin-preview-grid admin-preview-grid--full">
                       <div>
-                        <img
-                          src={(editingProduct.gallery && editingProduct.gallery[0]) || editingProduct.image}
+                        <AdminImageSlider
+                          images={(editingProduct.gallery && editingProduct.gallery.length > 0)
+                            ? editingProduct.gallery.slice(0, 5)
+                            : [editingProduct.image].filter(Boolean)}
                           alt={editingProduct.name || 'Preview'}
-                          className="admin-preview-img"
                         />
-                        {(editingProduct.gallery || []).length > 1 && (
-                          <div className="admin-preview-thumbs">
-                            {(editingProduct.gallery || []).slice(0, 5).map((imgUrl, idx) => (
-                              <img key={idx} src={imgUrl} alt={`View ${idx + 1}`} />
-                            ))}
-                          </div>
-                        )}
                       </div>
                       <div className="admin-preview-info">
                         <span className="eyebrow">{editingProduct.category}</span>
                         <h3>{editingProduct.name || 'Untitled Product'}</h3>
                         {editingProduct.tamilName && (
                           <p className="admin-muted" style={{ fontSize: '0.92rem' }}>{editingProduct.tamilName}</p>
+                        )}
+                        {editingProduct.description && (
+                          <p className="admin-muted" style={{ marginTop: '0.6rem', lineHeight: 1.55 }}>
+                            {editingProduct.description}
+                          </p>
                         )}
 
                         <div className="admin-preview-variants">
@@ -1379,20 +1599,92 @@ export default function AdminPage() {
                             );
                           })}
                         </div>
-
-                        <div className="admin-preview-details">
-                          {editingProduct.ingredients?.trim() && (
-                            <p><strong>Ingredients:</strong> {editingProduct.ingredients}</p>
-                          )}
-                          {editingProduct.shelfLife?.trim() && (
-                            <p><strong>Shelf Life:</strong> {editingProduct.shelfLife}</p>
-                          )}
-                          {editingProduct.storage?.trim() && (
-                            <p><strong>Storage:</strong> {editingProduct.storage}</p>
-                          )}
-                          <p><strong>Gallery:</strong> {(editingProduct.gallery || []).length} / 5 images attached</p>
-                        </div>
                       </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {galleryModalOpen && (
+                <div
+                  className="admin-preview-backdrop"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Pick images from Gallery"
+                  onClick={() => setGalleryModalOpen(false)}
+                >
+                  <div className="admin-preview-modal admin-preview-modal--full" onClick={(e) => e.stopPropagation()}>
+                    <div className="admin-card__head">
+                      <div>
+                        <h2>Pick Images from Gallery</h2>
+                        <p className="admin-muted">
+                          Select up to {Math.max(0, 5 - (editingProduct?.gallery || []).length)} more image(s) ·{' '}
+                          <strong>{gallerySelection.length}</strong> selected
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        onClick={() => setGalleryModalOpen(false)}
+                        aria-label="Close gallery picker"
+                      >
+                        <X size={18} />
+                      </button>
+                    </div>
+
+                    <div className="admin-search-wrap" style={{ marginBottom: '1rem' }}>
+                      <Search size={16} />
+                      <input
+                        type="text"
+                        className="form-input admin-search-input"
+                        placeholder="Search gallery images..."
+                        value={gallerySearch}
+                        onChange={(e) => setGallerySearch(e.target.value)}
+                      />
+                    </div>
+
+                    <div className="admin-media-grid" style={{ maxHeight: '340px', overflowY: 'auto' }}>
+                      {mediaLibrary
+                        .filter((img) =>
+                          !gallerySearch.trim() ||
+                          img.name.toLowerCase().includes(gallerySearch.trim().toLowerCase())
+                        )
+                        .map((img) => {
+                          const alreadyAttached = (editingProduct?.gallery || []).includes(img.url);
+                          const isPicked = gallerySelection.includes(img.url);
+                          return (
+                            <button
+                              key={img.id}
+                              type="button"
+                              className={`admin-media-tile ${isPicked ? 'is-selected' : ''}`}
+                              style={{ opacity: alreadyAttached ? 0.45 : 1 }}
+                              onClick={() => toggleGalleryPick(img.url)}
+                              disabled={alreadyAttached}
+                              title={alreadyAttached ? 'Already attached' : img.name}
+                            >
+                              <img src={img.url} alt={img.name} />
+                              <span>{alreadyAttached ? 'Added' : isPicked ? '✓ Selected' : img.name}</span>
+                            </button>
+                          );
+                        })}
+                    </div>
+
+                    <div className="admin-editor__foot" style={{ marginTop: '1.25rem' }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => setGalleryModalOpen(false)}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={confirmGallerySelection}
+                        disabled={gallerySelection.length === 0}
+                      >
+                        Add Selected Images ({gallerySelection.length})
+                      </button>
                     </div>
                   </div>
                 </div>

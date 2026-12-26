@@ -5,6 +5,7 @@ import ProductCard from '../components/ProductCard';
 import { CATEGORY_META, getDefaultVariant } from '../data/products';
 import { useStore } from '../context/StoreContext';
 import { useReviews } from '../context/ReviewContext';
+import Reveal from '../components/Reveal';
 import './ShopPage.css';
 
 export default function ShopPage() {
@@ -93,7 +94,8 @@ export default function ShopPage() {
         </div>
       </section>
 
-      <section className="section shop-catalog" aria-label="Product catalog">
+      <Reveal>
+        <section className="section shop-catalog" aria-label="Product catalog">
         <div className="container">
           <div className="shop-toolbar">
             <div className="shop-toolbar__left">
@@ -200,7 +202,8 @@ export default function ShopPage() {
             </div>
           )}
         </div>
-      </section>
+        </section>
+      </Reveal>
     </div>
   );
 }

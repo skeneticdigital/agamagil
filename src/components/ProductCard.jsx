@@ -20,12 +20,13 @@ export default function ProductCard({ product }) {
   const saved = isInWishlist(product.id);
   const stats = getReviewStats(product.id);
 
-  // Consistent overall stock status across variants
+  // Business rule: if ANY weight variant has 0 stock, the entire product is Sold Out
   const variantStocks = (product.variants || []).map((v) =>
     typeof v.stock === 'number' ? v.stock : v.inStock === false ? 0 : 10
   );
   const totalStock = variantStocks.length > 0 ? variantStocks.reduce((a, b) => a + b, 0) : 10;
-  const isSoldOut = totalStock <= 0;
+  const hasSoldOutVariant = variantStocks.length > 0 && variantStocks.some((s) => s <= 0);
+  const isSoldOut = hasSoldOutVariant || totalStock <= 0;
   const lowStockCount = !isSoldOut && totalStock <= 5 ? totalStock : null;
 
   const handleAddToCart = () => {

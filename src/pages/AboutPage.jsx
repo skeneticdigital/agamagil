@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { IMAGES } from '../config/images';
 import { siteConfig } from '../config/siteConfig';
+import Reveal from '../components/Reveal';
 import './AboutPage.css';
 
 const BRAND_VALUES = [
@@ -65,7 +66,8 @@ export default function AboutPage() {
       </section>
 
       {/* Brand Story */}
-      <section className="section section-surface about-story">
+      <Reveal>
+        <section className="section section-surface about-story">
         <div className="container about-story__grid">
           <div>
             <span className="eyebrow">Our Story</span>
@@ -88,10 +90,12 @@ export default function AboutPage() {
             </p>
           </div>
         </div>
-      </section>
+        </section>
+      </Reveal>
 
       {/* Brand Values */}
-      <section className="section about-values" aria-labelledby="about-values-heading">
+      <Reveal>
+        <section className="section about-values" aria-labelledby="about-values-heading">
         <div className="container">
           <div className="section-header-centered">
             <span className="eyebrow">Our Values</span>
@@ -110,10 +114,12 @@ export default function AboutPage() {
             ))}
           </div>
         </div>
-      </section>
+        </section>
+      </Reveal>
 
       {/* Quality & Commitment */}
-      <section className="section section-warm about-commitment">
+      <Reveal>
+        <section className="section section-warm about-commitment">
         <div className="container about-commitment__grid">
           <div className="about-commitment__content">
             <span className="eyebrow">Quality & Commitment</span>
@@ -145,7 +151,8 @@ export default function AboutPage() {
             />
           </div>
         </div>
-      </section>
+        </section>
+      </Reveal>
     </div>
   );
 }

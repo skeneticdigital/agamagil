@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { siteConfig } from '../config/siteConfig';
+import Reveal from '../components/Reveal';
 import './SupportPages.css';
 
 const LAST_UPDATED = '22 December 2026';
@@ -62,7 +63,8 @@ function PrivacyPolicyContent() {
       </div>
 
       <div className="policy-sections">
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">1. Information We Collect</h2>
           <p>
             When you visit or make a purchase from our website, we may collect the
@@ -77,9 +79,11 @@ function PrivacyPolicyContent() {
             <li>Payment transaction details and status</li>
             <li>Information voluntarily submitted through contact forms.</li>
           </ul>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">2. How We Use Your Information</h2>
           <p>We use the collected information for the following purposes:</p>
           <ul className="policy-list">
@@ -92,9 +96,11 @@ function PrivacyPolicyContent() {
             <li>To prevent fraudulent transactions and unauthorized activities.</li>
             <li>To comply with applicable legal and regulatory requirements.</li>
           </ul>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">3. Payment Information</h2>
           <p>
             AGAMAGIL may use third-party payment gateway providers, including Razorpay, to
@@ -110,9 +116,11 @@ function PrivacyPolicyContent() {
             payment gateway according to its security practices and applicable
             requirements.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">4. Sharing of Information</h2>
           <p>
             We do not sell, rent, or trade customers&apos; personal information to third
@@ -131,9 +139,11 @@ function PrivacyPolicyContent() {
           <p>
             Such information is shared only for legitimate business and legal purposes.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">5. Cookies</h2>
           <p>
             Our website may use cookies and similar technologies to improve website
@@ -143,9 +153,11 @@ function PrivacyPolicyContent() {
             Customers can manage or disable cookies through their browser settings. Some
             website features may not function properly if cookies are disabled.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">6. Data Security</h2>
           <p>
             We take reasonable technical and organizational measures to protect customer
@@ -155,9 +167,11 @@ function PrivacyPolicyContent() {
             However, no online transmission or electronic storage method can be guaranteed
             to be completely secure.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">7. Third-Party Links</h2>
           <p>
             Our website may contain links to third-party websites or payment services.
@@ -167,9 +181,11 @@ function PrivacyPolicyContent() {
           <p>
             Customers are encouraged to review the privacy policies of those websites.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">8. Customer Rights</h2>
           <p>Customers may contact us to:</p>
           <ul className="policy-list">
@@ -184,26 +200,32 @@ function PrivacyPolicyContent() {
               Raise concerns regarding the processing of their personal information.
             </li>
           </ul>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">9. Children&apos;s Privacy</h2>
           <p>
             Our website is not intended to knowingly collect personal information from
             children without appropriate consent from a parent or legal guardian.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">10. Changes to This Privacy Policy</h2>
           <p>
             AGAMAGIL reserves the right to update or modify this Privacy Policy whenever
             necessary. Any changes will be published on this page with an updated revision
             date.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">11. Contact Us</h2>
           <p>For privacy-related questions or requests, please contact:</p>
           <PolicyContactBlock />
@@ -211,7 +233,8 @@ function PrivacyPolicyContent() {
             By using our website, you acknowledge that you have read and understood this
             Privacy Policy.
           </p>
-        </section>
+          </section>
+        </Reveal>
       </div>
     </>
   );
@@ -230,7 +253,8 @@ function RefundReturnPolicyContent() {
       </div>
 
       <div className="policy-sections">
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">1. Order Cancellation</h2>
           <p>
             Customers may request cancellation of an order before it has been dispatched.
@@ -259,9 +283,11 @@ function RefundReturnPolicyContent() {
           <p>
             Cancellation requests will be reviewed based on the current order status.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">2. Return Eligibility</h2>
           <p>
             Customers may request a return or replacement in the following circumstances:
@@ -280,9 +306,11 @@ function RefundReturnPolicyContent() {
             Products must be returned with their original packaging, accessories, tags,
             and invoice wherever applicable.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">3. Non-Returnable Products</h2>
           <p>
             The following items may not be eligible for return unless they are defective,
@@ -302,9 +330,11 @@ function RefundReturnPolicyContent() {
             This policy does not affect any mandatory rights available to customers under
             applicable Indian consumer protection laws.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">4. How to Request a Return</h2>
           <p>
             Customers who wish to request a return or replacement should follow these
@@ -320,9 +350,11 @@ function RefundReturnPolicyContent() {
             </li>
             <li>Our team will review the request and provide further instructions.</li>
           </ol>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">5. Refund Process</h2>
           <p>
             Once a return or cancellation request is approved, the refund will be
@@ -337,9 +369,11 @@ function RefundReturnPolicyContent() {
             In general, refunds may take 5–10 business days after approval and initiation.
             Actual credit time may vary.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">6. Refund for Failed Transactions</h2>
           <p>
             If a payment amount is debited from your bank account but the order is not
@@ -350,9 +384,11 @@ function RefundReturnPolicyContent() {
             We will verify the payment status with the payment gateway and initiate the
             appropriate refund or resolution where applicable.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">7. Replacement Policy</h2>
           <p>
             If a product is delivered damaged, defective, or incorrect, AGAMAGIL may offer
@@ -362,9 +398,11 @@ function RefundReturnPolicyContent() {
             Replacement availability will depend on stock availability and the nature of
             the issue.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">8. Shipping Charges</h2>
           <p>
             Original shipping charges may not be refundable for customer-initiated returns
@@ -375,18 +413,22 @@ function RefundReturnPolicyContent() {
             Where a return is approved because of an error attributable to AGAMAGIL,
             applicable return shipping costs will be handled by us.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">9. Refund Status and Support</h2>
           <p>
             Customers can contact our support team for updates regarding return requests
             and refunds.
           </p>
           <PolicyContactBlock />
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">10. Policy Updates</h2>
           <p>
             AGAMAGIL reserves the right to update this policy from time to time. Changes
@@ -396,7 +438,8 @@ function RefundReturnPolicyContent() {
             By placing an order on our website, customers acknowledge that they have read
             this Refund and Return Policy.
           </p>
-        </section>
+          </section>
+        </Reveal>
       </div>
     </>
   );
@@ -426,7 +469,8 @@ function TermsConditionsContent() {
       </div>
 
       <div className="policy-sections">
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">1. General Information</h2>
           <p>
             AGAMAGIL operates an online shopping platform offering physical products to
@@ -436,9 +480,11 @@ function TermsConditionsContent() {
             For any questions regarding our website, products, orders, or services,
             customers can contact us using the details provided below.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">2. Website Usage</h2>
           <p>By using this website, you agree:</p>
           <ul className="policy-list">
@@ -455,9 +501,11 @@ function TermsConditionsContent() {
             AGAMAGIL reserves the right to restrict access to users who violate these
             conditions or applicable laws.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">3. Product Information</h2>
           <p>
             We make reasonable efforts to ensure that product descriptions, images,
@@ -471,9 +519,11 @@ function TermsConditionsContent() {
             Customers are advised to review product information carefully before placing
             an order.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">4. Pricing and Payment</h2>
           <p>
             All product prices displayed on our website are in Indian Rupees (INR), unless
@@ -491,9 +541,11 @@ function TermsConditionsContent() {
             AGAMAGIL does not request customers to share their UPI PIN, OTP, card PIN, or
             banking passwords with our customer support team.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">5. Order Confirmation</h2>
           <p>
             After placing an order, customers may receive an order confirmation through
@@ -512,9 +564,11 @@ function TermsConditionsContent() {
             </Link>
             .
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">6. Shipping and Delivery</h2>
           <p>
             Orders will be shipped to the delivery address provided by the customer.
@@ -532,9 +586,11 @@ function TermsConditionsContent() {
             details or circumstances beyond our reasonable control. This does not affect
             any rights available under applicable consumer protection laws.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">
             7. Cancellation, Returns and Refunds
           </h2>
@@ -549,9 +605,11 @@ function TermsConditionsContent() {
           <p>
             Customers are requested to review that policy before making a purchase.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">8. Intellectual Property</h2>
           <p>
             All website content, including text, images, logos, graphics, design elements,
@@ -562,9 +620,11 @@ function TermsConditionsContent() {
             Unauthorized copying, reproduction, distribution, or commercial use of website
             content is prohibited without prior written permission.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">9. Limitation of Liability</h2>
           <p>
             AGAMAGIL will make reasonable efforts to maintain website availability and
@@ -579,9 +639,11 @@ function TermsConditionsContent() {
             Nothing in these Terms excludes liability that cannot legally be excluded
             under applicable Indian law.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">10. Third-Party Services</h2>
           <p>
             Our website may use third-party services, including payment gateways, courier
@@ -595,9 +657,11 @@ function TermsConditionsContent() {
             AGAMAGIL is not responsible for the independent policies of third-party
             providers.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">11. Privacy</h2>
           <p>
             Customer information is collected and processed in accordance with our{' '}
@@ -610,9 +674,11 @@ function TermsConditionsContent() {
             By using our website, you acknowledge that you have reviewed our Privacy
             Policy.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">12. Changes to Terms and Conditions</h2>
           <p>
             AGAMAGIL reserves the right to modify these Terms and Conditions when
@@ -623,9 +689,11 @@ function TermsConditionsContent() {
             after such updates constitutes acceptance of the revised terms to the extent
             permitted by law.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">13. Governing Law and Jurisdiction</h2>
           <p>These Terms and Conditions shall be governed by the laws of India.</p>
           <p>
@@ -633,9 +701,11 @@ function TermsConditionsContent() {
             the appropriate jurisdiction in India, without affecting any statutory rights
             available to consumers.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">14. Contact Information</h2>
           <p>
             For questions, complaints, or support regarding these Terms and Conditions,
@@ -646,7 +716,8 @@ function TermsConditionsContent() {
             By accessing or purchasing products through our website, you acknowledge that
             you have read and agreed to these Terms and Conditions.
           </p>
-        </section>
+          </section>
+        </Reveal>
       </div>
     </>
   );
@@ -663,16 +734,19 @@ function ShippingPolicyContent() {
       </div>
 
       <div className="policy-sections">
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">1. Delivery Address & Accuracy</h2>
           <p>
             Orders are shipped to the delivery address provided by the customer during
             checkout. Customers are responsible for providing accurate shipping details
             and reachable contact information.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">2. Delivery Timelines</h2>
           <p>
             Delivery timelines may vary depending on the customer&apos;s location, product
@@ -684,9 +758,11 @@ function ShippingPolicyContent() {
             details or circumstances beyond our reasonable control. This does not affect
             any rights available under applicable consumer protection laws.
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">3. Shipping Charges</h2>
           <p>
             Applicable delivery charges are displayed during checkout wherever applicable.
@@ -697,13 +773,16 @@ function ShippingPolicyContent() {
             </Link>
             .
           </p>
-        </section>
+          </section>
+        </Reveal>
 
-        <section className="policy-section">
+        <Reveal>
+          <section className="policy-section">
           <h2 className="policy-section__heading">4. Shipping Support</h2>
           <p>For questions regarding dispatch or delivery status, please contact:</p>
           <PolicyContactBlock />
-        </section>
+          </section>
+        </Reveal>
       </div>
     </>
   );

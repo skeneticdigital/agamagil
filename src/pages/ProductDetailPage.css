@@ -255,11 +255,70 @@
   color: var(--color-primary);
 }
 
+.pdp-variant.is-soldout {
+  opacity: 0.58;
+  filter: grayscale(0.45);
+  background-color: rgba(240, 234, 224, 0.7);
+  cursor: not-allowed;
+}
+
+.pdp-variant.is-soldout .pdp-variant__label,
+.pdp-variant.is-soldout .pdp-variant__price {
+  text-decoration: line-through;
+  color: var(--color-text-secondary);
+}
+
 .pdp-variant__soldout {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: #b42318;
+  background-color: rgba(180, 35, 24, 0.1);
+  padding: 0.12rem 0.42rem;
+  border-radius: 4px;
+}
+
+.pdp-variant__lowstock {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #b45309;
+}
+
+.pdp-soldout-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  background-color: rgba(15, 31, 23, 0.56);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.pdp-soldout-modal {
+  width: min(400px, 100%);
+  background-color: #fdf8f0;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 1.75rem 1.5rem;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(15, 31, 23, 0.28);
+}
+
+.pdp-soldout-modal__title {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--color-forest);
+  margin-bottom: 0.6rem;
+}
+
+.pdp-soldout-modal__text {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  margin-bottom: 1.25rem;
 }
 
 /* Quantity + Add to Cart + Wishlist Row */

@@ -52,6 +52,7 @@ export default function ProductDetailPage() {
   const [openAccordion, setOpenAccordion] = useState('ingredients');
   const [pinCode, setPinCode] = useState('');
   const [pinMessage, setPinMessage] = useState('');
+  const [soldOutPopupVariant, setSoldOutPopupVariant] = useState(null);
 
   useEffect(() => {
     if (!product) return;
@@ -89,13 +90,17 @@ export default function ProductDetailPage() {
   const activeVariant =
     product.variants.find((v) => v.id === selectedVariantId) ||
     product.variants[0];
+  const variantStocks = (product.variants || []).map((v) =>
+    typeof v.stock === 'number' ? v.stock : v.inStock === false ? 0 : 10
+  );
+  const hasAnySoldOutVariant = variantStocks.length > 0 && variantStocks.some((s) => s <= 0);
   const activeStock =
     typeof activeVariant?.stock === 'number'
       ? activeVariant.stock
       : activeVariant?.inStock === false
         ? 0
         : 10;
-  const isSoldOut = activeStock <= 0;
+  const isSoldOut = hasAnySoldOutVariant || activeStock <= 0;
   const saved = isInWishlist(product.id);
   const stats = getReviewStats(product.id);
   const relatedProducts = SAMPLE_PRODUCTS.filter((p) => p.id !== product.id).slice(0, 3);
@@ -126,6 +131,32 @@ export default function ProductDetailPage() {
 
   return (
     <div className="page-enter">
+      {soldOutPopupVariant && (
+        <div
+          className="pdp-soldout-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pdp-soldout-title"
+          onClick={() => setSoldOutPopupVariant(null)}
+        >
+          <div className="pdp-soldout-modal" onClick={(e) => e.stopPropagation()}>
+            <h2 id="pdp-soldout-title" className="pdp-soldout-modal__title">
+              Currently Sold Out
+            </h2>
+            <p className="pdp-soldout-modal__text">
+              Sorry! This weight ({soldOutPopupVariant.label}) is currently Sold Out.
+              Please choose another available weight option.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setSoldOutPopupVariant(null)}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
       <section className="pdp-section">
         <div className="container">
           <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -222,17 +253,21 @@ export default function ProductDetailPage() {
                       : variant.inStock === false
                         ? 0
                         : 10;
-                  const vSoldOut = vStock <= 0;
-                  const vLow = vStock > 0 && vStock <= 5;
+                  const vSoldOut = isSoldOut || vStock <= 0;
+                  const vLow = !vSoldOut && vStock > 0 && vStock <= 5;
                   return (
                     <button
                       key={variant.id}
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
-                      disabled={vSoldOut}
+                      aria-disabled={vSoldOut}
                       className={`pdp-variant ${isSelected ? 'is-selected' : ''} ${vSoldOut ? 'is-soldout' : ''}`}
                       onClick={() => {
+                        if (vSoldOut) {
+                          setSoldOutPopupVariant(variant);
+                          return;
+                        }
                         setSelectedVariantId(variant.id);
                         setQuantity(1);
                       }}
