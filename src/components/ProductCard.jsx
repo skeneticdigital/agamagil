@@ -1,20 +1,15 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Heart, Minus, Plus, ShoppingBag } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { formatPrice } from '../config/siteConfig';
 import { getDefaultVariant } from '../data/products';
-import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useReviews } from '../context/ReviewContext';
 import StarRating from './StarRating';
 import './ProductCard.css';
 
 export default function ProductCard({ product }) {
-  const { addToCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { getReviewStats } = useReviews();
-  const [justAdded, setJustAdded] = useState(false);
-  const [qty, setQty] = useState(1);
 
   const defaultVariant = getDefaultVariant(product);
   const saved = isInWishlist(product.id);
@@ -28,13 +23,6 @@ export default function ProductCard({ product }) {
   const hasSoldOutVariant = variantStocks.length > 0 && variantStocks.some((s) => s <= 0);
   const isSoldOut = hasSoldOutVariant || totalStock <= 0;
   const lowStockCount = !isSoldOut && totalStock <= 5 ? totalStock : null;
-
-  const handleAddToCart = () => {
-    if (isSoldOut) return;
-    addToCart(product, defaultVariant, qty, { openDrawer: true });
-    setJustAdded(true);
-    window.setTimeout(() => setJustAdded(false), 1600);
-  };
 
   return (
     <article className="product-card">
@@ -51,6 +39,10 @@ export default function ProductCard({ product }) {
             loading="lazy"
           />
         </Link>
+
+        {isSoldOut && (
+          <span className="product-card__media-badge is-out">SOLD OUT</span>
+        )}
 
         <button
           type="button"
@@ -73,9 +65,7 @@ export default function ProductCard({ product }) {
           <h3 className="product-card__title">
             <Link to={`/product/${product.slug}`}>{product.name}</Link>
           </h3>
-          {isSoldOut ? (
-            <span className="product-card__stock-badge is-out">Sold out</span>
-          ) : lowStockCount !== null ? (
+          {!isSoldOut && lowStockCount !== null ? (
             <span className="product-card__stock-badge is-low tabular-nums">
               Only {lowStockCount} left
             </span>
@@ -100,48 +90,21 @@ export default function ProductCard({ product }) {
             <span className="product-card__price tabular-nums">
               {formatPrice(defaultVariant.price)}
             </span>
-          </div>
-
-          <div className="product-card__actions">
-            {!isSoldOut && (
-              <div className="product-card__qty" aria-label="Select quantity">
-                <button
-                  type="button"
-                  onClick={() => setQty((q) => Math.max(1, q - 1))}
-                  aria-label="Decrease quantity"
-                >
-                  <Minus size={12} strokeWidth={2} />
-                </button>
-                <span className="tabular-nums">{qty}</span>
-                <button
-                  type="button"
-                  onClick={() => setQty((q) => Math.min(totalStock, q + 1))}
-                  disabled={qty >= totalStock}
-                  aria-label="Increase quantity"
-                >
-                  <Plus size={12} strokeWidth={2} />
-                </button>
-              </div>
-            )}
-
-            <button
-              type="button"
-              className={`btn btn-primary product-card__cta ${justAdded ? 'is-added' : ''}`}
-              onClick={handleAddToCart}
-              disabled={isSoldOut}
-            >
-            {justAdded ? (
-              <>
-                <Check size={15} strokeWidth={1.9} aria-hidden="true" />
-                <span>Added</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag size={15} strokeWidth={1.7} aria-hidden="true" />
-                <span>Add to Cart</span>
-              </>
-            )}
-            </button>
+            {(() => {
+              const sale = Number(defaultVariant.price || 0);
+              const explicitMrp = Number(defaultVariant.regularPrice || defaultVariant.mrp || 0);
+              const mrp = explicitMrp > sale ? explicitMrp : sale > 0 ? Math.round(sale * 1.25) : 0;
+              if (mrp > sale && sale > 0) {
+                const off = Math.round(((mrp - sale) / mrp) * 100);
+                return (
+                  <div className="product-card__mrp-row">
+                    <span className="product-card__mrp tabular-nums">{formatPrice(mrp)}</span>
+                    <span className="product-card__off-badge tabular-nums">{off}% OFF</span>
+                  </div>
+                );
+              }
+              return null;
+            })()}
           </div>
         </div>
       </div>

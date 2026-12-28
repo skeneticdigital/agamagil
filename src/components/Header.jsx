@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Heart, Menu, ShoppingBag, User, X } from 'lucide-react';
+import { Heart, Menu, ShoppingBag, Truck, X } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -27,7 +27,7 @@ const DRAWER_NAV = [
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const { itemCount } = useCart();
+  const { itemCount, openDrawer } = useCart();
   const { count: wishlistCount } = useWishlist();
   const location = useLocation();
   const isHome = location.pathname === '/';
@@ -121,9 +121,10 @@ export default function Header() {
               )}
             </Link>
 
-            <Link
-              to="/cart"
-              className={`site-header__icon-link ${location.pathname === '/cart' ? 'site-header__icon-link--active' : ''}`}
+            <button
+              type="button"
+              onClick={openDrawer}
+              className="site-header__icon-link"
               aria-label={`Shopping Cart (${itemCount} items)`}
             >
               <ShoppingBag size={20} strokeWidth={1.6} aria-hidden="true" />
@@ -133,14 +134,21 @@ export default function Header() {
               >
                 {itemCount}
               </span>
-            </Link>
+            </button>
 
             <Link
-              to="/account"
-              className={`site-header__icon-link ${location.pathname === '/account' ? 'site-header__icon-link--active' : ''}`}
-              aria-label="Account and Login"
+              to="/track-order"
+              className={`site-header__nav-link ${location.pathname === '/track-order' ? 'site-header__nav-link--active' : ''}`}
+              style={{
+                whiteSpace: 'nowrap',
+                fontSize: '0.84rem',
+                fontWeight: 500,
+                color: '#123b2a',
+                textDecoration: 'underline',
+                textUnderlineOffset: '4px',
+              }}
             >
-              <User size={20} strokeWidth={1.6} aria-hidden="true" />
+              Track Order
             </Link>
           </div>
         </div>

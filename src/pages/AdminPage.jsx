@@ -175,6 +175,31 @@ export default function AdminPage() {
   const [salesStartDate, setSalesStartDate] = useState('');
   const [salesEndDate, setSalesEndDate] = useState('');
 
+  // Dynamic Coupons synced with CartDrawer (localStorage: agamagil_coupons_v1)
+  const [coupons, setCoupons] = useState(() => {
+    try {
+      const raw = localStorage.getItem('agamagil_coupons_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [
+      { code: 'AGAMAGIL8', label: 'Extra 8% off on orders above ₹899', type: 'pct', value: 8, min: 899 },
+      { code: 'PURE10', label: 'Extra 10% off on orders above ₹1,499', type: 'pct', value: 10, min: 1499 },
+    ];
+  });
+  const [newCouponCode, setNewCouponCode] = useState('');
+  const [newCouponMin, setNewCouponMin] = useState('1000');
+  const [newCouponPct, setNewCouponPct] = useState('10');
+
+  const saveCouponsList = (next) => {
+    setCoupons(next);
+    try {
+      localStorage.setItem('agamagil_coupons_v1', JSON.stringify(next));
+    } catch {}
+  };
+
   const lowStockAlerts = useMemo(() => {
     const alerts = [];
     for (const p of products) {
@@ -756,8 +781,11 @@ export default function AdminPage() {
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'categories', label: `Categories (${categories.length})`, icon: FolderTree },
     { id: 'products', label: `Products (${products.length})`, icon: Package },
+    { id: 'stock', label: `Stock (${lowStockAlerts.length})`, icon: Package },
+    { id: 'orders', label: `Orders (${invoices.length})`, icon: FileText },
     { id: 'bulk', label: `Gallery (${mediaLibrary.length})`, icon: Upload },
     { id: 'invoices', label: `Invoices (${invoices.length})`, icon: FileText },
+    { id: 'coupons', label: `Coupons (${coupons.length})`, icon: FileText },
     { id: 'faqs', label: `FAQs (${faqs.length})`, icon: HelpCircle },
     { id: 'trash', label: `Trash (${trashedProducts.length})`, icon: Trash2 },
   ];
@@ -2309,6 +2337,239 @@ export default function AdminPage() {
                           <Trash2 size={15} />
                         </button>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'stock' && (
+            <div className="admin-section">
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <div>
+                    <h2>Stock Management</h2>
+                    <p className="admin-muted">
+                      Monitor all products and variant stock levels. Any product with a 0-stock variant is marked Sold Out automatically.
+                    </p>
+                  </div>
+                </div>
+                <div className="admin-table-wrap">
+                  <table className="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Variant Stock</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {products.map((p) => {
+                        const vars = p.variants || [];
+                        const hasZero = vars.some((v) => (typeof v.stock === 'number' ? v.stock : 10) <= 0);
+                        const total = vars.reduce((s, v) => s + (typeof v.stock === 'number' ? v.stock : 10), 0);
+                        return (
+                          <tr key={p.id}>
+                            <td>
+                              <strong>{p.name}</strong>
+                              {p.tamilName && <div className="admin-muted">{p.tamilName}</div>}
+                            </td>
+                            <td>{p.category}</td>
+                            <td>
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                                {vars.map((v) => {
+                                  const s = typeof v.stock === 'number' ? v.stock : 10;
+                                  return (
+                                    <span
+                                      key={v.id}
+                                      className="admin-count-badge tabular-nums"
+                                      style={s <= 0 ? { background: '#fee4e2', color: '#b42318' } : s <= 5 ? { background: '#fef3c7', color: '#b45309' } : {}}
+                                    >
+                                      {v.label}: {s}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </td>
+                            <td>
+                              {hasZero ? (
+                                <span style={{ color: '#b42318', fontWeight: 700, fontSize: '0.78rem' }}>Sold Out</span>
+                              ) : total <= 5 ? (
+                                <span style={{ color: '#b45309', fontWeight: 700, fontSize: '0.78rem' }}>Low Stock ({total})</span>
+                              ) : (
+                                <span style={{ color: '#15803d', fontWeight: 600, fontSize: '0.78rem' }}>In Stock ({total})</span>
+                              )}
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn btn-secondary"
+                                onClick={() => {
+                                  setActiveTab('products');
+                                  openEditProduct(p);
+                                }}
+                              >
+                                Update Stock
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'orders' && (
+            <div className="admin-section">
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <div>
+                    <h2>Orders ({invoices.length})</h2>
+                    <p className="admin-muted">All customer orders placed through the Agamagil checkout.</p>
+                  </div>
+                </div>
+                {invoices.length === 0 ? (
+                  <p className="admin-muted">No orders yet. Completed checkout orders will appear here automatically.</p>
+                ) : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Order ID</th>
+                          <th>Customer</th>
+                          <th>Items</th>
+                          <th>Total</th>
+                          <th>Payment</th>
+                          <th>Date</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {invoices.map((inv) => (
+                          <tr key={inv.id}>
+                            <td><strong>{inv.id}</strong></td>
+                            <td>
+                              <div>{inv.customerName || 'Guest'}</div>
+                              <div className="admin-muted">{inv.email || inv.phone || ''}</div>
+                            </td>
+                            <td className="tabular-nums">{(inv.items || []).length} item(s)</td>
+                            <td className="tabular-nums"><strong>{formatPrice(inv.total || 0)}</strong></td>
+                            <td>{inv.paymentMethod || 'Online'}</td>
+                            <td className="admin-muted">{inv.createdAt ? new Date(inv.createdAt).toLocaleDateString() : '-'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'coupons' && (
+            <div className="admin-section">
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <div>
+                    <h2>Create Coupon Code</h2>
+                    <p className="admin-muted">
+                      Coupons created here appear automatically in the customer cart drawer.
+                    </p>
+                  </div>
+                </div>
+                <form
+                  className="admin-form-grid"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const code = newCouponCode.trim().toUpperCase();
+                    const min = Math.max(0, Number(newCouponMin) || 0);
+                    const pct = Math.min(90, Math.max(1, Number(newCouponPct) || 0));
+                    if (!code) return;
+                    const next = [
+                      {
+                        code,
+                        label: `Extra ${pct}% off on orders above ₹${min}`,
+                        type: 'pct',
+                        value: pct,
+                        min,
+                      },
+                      ...coupons.filter((c) => c.code !== code),
+                    ];
+                    saveCouponsList(next);
+                    setNewCouponCode('');
+                    showToast(`Coupon ${code} saved!`);
+                  }}
+                >
+                  <div className="form-field">
+                    <label className="form-label">Coupon Code *</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. SAVE10"
+                      value={newCouponCode}
+                      onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
+                      required
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">Minimum Order Value (₹) *</label>
+                    <input
+                      type="number"
+                      className="form-input"
+                      min="0"
+                      value={newCouponMin}
+                      onChange={(e) => setNewCouponMin(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label">Discount Percentage (%) *</label>
+                    <input
+                      type="number"
+                      className="form-input"
+                      min="1"
+                      max="90"
+                      value={newCouponPct}
+                      onChange={(e) => setNewCouponPct(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-field" style={{ display: 'flex', alignItems: 'flex-end' }}>
+                    <button type="submit" className="btn btn-primary">
+                      <Plus size={15} />
+                      <span>Save Coupon</span>
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <h2>Active Coupons ({coupons.length})</h2>
+                </div>
+                <div className="admin-cat-summary">
+                  {coupons.map((c) => (
+                    <div key={c.code} className="admin-cat-summary__row">
+                      <div>
+                        <strong>{c.code}</strong>
+                        <span className="admin-muted"> · {c.label}</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="admin-icon-btn"
+                        aria-label={`Delete coupon ${c.code}`}
+                        onClick={() => {
+                          saveCouponsList(coupons.filter((x) => x.code !== c.code));
+                          showToast(`Deleted coupon ${c.code}.`);
+                        }}
+                      >
+                        <Trash2 size={15} />
+                      </button>
                     </div>
                   ))}
                 </div>

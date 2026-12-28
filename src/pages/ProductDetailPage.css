@@ -321,11 +321,11 @@
   margin-bottom: 1.25rem;
 }
 
-/* Quantity + Add to Cart + Wishlist Row */
+/* Quantity + Delete + Add to Cart + Buy Now + Wishlist Row */
 .pdp-purchase-row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.75rem;
+  grid-template-columns: auto auto 1fr 1fr auto;
+  gap: 0.55rem;
   margin-top: 1.25rem;
   align-items: stretch;
 }

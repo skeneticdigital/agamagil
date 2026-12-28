@@ -59,11 +59,8 @@ export default function Hero() {
 
           <div className="hero-carousel__actions">
             <Link to="/shop" className="btn hero-carousel__cta">
-              <span>Shop pantry staples</span>
+              <span>Shop Now</span>
               <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
-            </Link>
-            <Link to="/about" className="btn hero-carousel__ghost">
-              Get to know us
             </Link>
           </div>
 

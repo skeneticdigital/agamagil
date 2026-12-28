@@ -129,15 +129,17 @@
   display: flex;
   flex-direction: column;
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid rgba(18, 59, 42, 0.08);
   border-radius: 12px;
   overflow: hidden;
-  transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+  box-shadow: 0 4px 16px rgba(18, 59, 42, 0.08);
+  transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
 }
 
 .home-cat-card:hover {
   transform: translateY(-4px);
-  border-color: var(--color-forest);
+  border-color: rgba(18, 59, 42, 0.22);
+  box-shadow: 0 10px 26px rgba(18, 59, 42, 0.14);
 }
 
 .home-cat-card__media {
@@ -661,15 +663,17 @@
   display: flex;
   flex-direction: column;
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid rgba(18, 59, 42, 0.08);
   border-radius: 12px;
   overflow: hidden;
-  transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+  box-shadow: 0 4px 16px rgba(18, 59, 42, 0.08);
+  transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
 }
 
 .home-cat-card:hover {
   transform: translateY(-4px);
-  border-color: var(--color-forest);
+  border-color: rgba(18, 59, 42, 0.22);
+  box-shadow: 0 10px 26px rgba(18, 59, 42, 0.14);
 }
 
 .home-cat-card__media {
@@ -913,15 +917,17 @@
   display: flex;
   flex-direction: column;
   background-color: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid rgba(18, 59, 42, 0.08);
   border-radius: 12px;
   overflow: hidden;
-  transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
+  box-shadow: 0 4px 16px rgba(18, 59, 42, 0.08);
+  transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-base) var(--ease-out);
 }
 
 .home-cat-card:hover {
   transform: translateY(-4px);
-  border-color: var(--color-forest);
+  border-color: rgba(18, 59, 42, 0.22);
+  box-shadow: 0 10px 26px rgba(18, 59, 42, 0.14);
 }
 
 .home-cat-card__media {

@@ -94,8 +94,7 @@ export default function ShopPage() {
         </div>
       </section>
 
-      <Reveal>
-        <section className="section shop-catalog" aria-label="Product catalog">
+      <section className="section shop-catalog" aria-label="Product catalog">
         <div className="container">
           <div className="shop-toolbar">
             <div className="shop-toolbar__left">
@@ -197,13 +196,14 @@ export default function ShopPage() {
           ) : (
             <div className="products-grid">
               {filteredAndSortedProducts.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <Reveal key={product.id}>
+                  <ProductCard product={product} />
+                </Reveal>
               ))}
             </div>
           )}
         </div>
-        </section>
-      </Reveal>
+      </section>
     </div>
   );
 }

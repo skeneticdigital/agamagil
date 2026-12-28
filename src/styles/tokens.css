@@ -34,13 +34,13 @@
   --color-primary: #123b2a;       /* Main headings, CTAs, active controls */
   --color-brown: #6d2e03;         /* Deep natural brown brand accent */
   --color-text-secondary: #6b442e;/* Warm readable body text */
-  --color-border: #e7b787;        /* Warm hairline borders */
+  --color-border: rgba(18, 59, 42, 0.16);        /* Soft light hairline borders */
   --color-accent: #bc7e41;        /* Subtle caramel eyebrow / hover accent */
   --color-promo: #eda31e;         /* Star ratings & warm gold highlight */
   --color-promo-soft: #fad264;    /* Soft golden highlight */
 
   /* Translucent Tints Derived Strictly From Palette */
-  --color-border-subtle: rgba(231, 183, 135, 0.55);
+  --color-border-subtle: rgba(18, 59, 42, 0.08);
   --color-forest-border: rgba(18, 59, 42, 0.24);
   --color-forest-tint: rgba(18, 59, 42, 0.06);
   --color-warm-tint: rgba(240, 206, 173, 0.42);

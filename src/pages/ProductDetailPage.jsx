@@ -14,6 +14,7 @@ import {
   Plus,
   ShoppingBag,
   Sun,
+  Trash2,
 } from 'lucide-react';
 import { getDefaultVariant } from '../data/products';
 import { useStore } from '../context/StoreContext';
@@ -39,7 +40,7 @@ export default function ProductDetailPage() {
   const { products: SAMPLE_PRODUCTS } = useStore();
   const product = SAMPLE_PRODUCTS.find((p) => p.slug === slug);
 
-  const { addToCart } = useCart();
+  const { items: cartItems, addToCart, clearCart } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const { getReviewStats } = useReviews();
 
@@ -53,6 +54,7 @@ export default function ProductDetailPage() {
   const [pinCode, setPinCode] = useState('');
   const [pinMessage, setPinMessage] = useState('');
   const [soldOutPopupVariant, setSoldOutPopupVariant] = useState(null);
+  const [buyNowConfirmOpen, setBuyNowConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (!product) return;
@@ -113,6 +115,16 @@ export default function ProductDetailPage() {
     window.setTimeout(() => setJustAdded(false), 1800);
   };
 
+  const handleBuyNow = () => {
+    if (isSoldOut) return;
+    if (cartItems.length > 0) {
+      setBuyNowConfirmOpen(true);
+      return;
+    }
+    const safeQty = Math.min(quantity, activeStock);
+    addToCart(product, { ...activeVariant, stock: activeStock }, safeQty, { openDrawer: true });
+  };
+
   const handlePinCheck = (event) => {
     event.preventDefault();
     const cleaned = pinCode.trim();
@@ -130,10 +142,53 @@ export default function ProductDetailPage() {
   };
 
   return (
-    <div className="page-enter">
+    <>
+      {buyNowConfirmOpen && (
+        <div
+          className="pdp-soldout-backdrop"
+          style={{ position: 'fixed', inset: 0, zIndex: 1200 }}
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setBuyNowConfirmOpen(false)}
+        >
+          <div className="pdp-soldout-modal" onClick={(e) => e.stopPropagation()}>
+            <h2 className="pdp-soldout-modal__title">Items Already in Your Cart</h2>
+            <p className="pdp-soldout-modal__text">
+              You have {cartItems.length} item(s) in your cart. Would you like to include them with{' '}
+              <strong>{product.name}</strong> or buy this product only?
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  const safeQty = Math.min(quantity, activeStock);
+                  addToCart(product, { ...activeVariant, stock: activeStock }, safeQty, { openDrawer: true });
+                  setBuyNowConfirmOpen(false);
+                }}
+              >
+                Continue with Existing Cart
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const safeQty = Math.min(quantity, activeStock);
+                  clearCart();
+                  addToCart(product, { ...activeVariant, stock: activeStock }, safeQty, { openDrawer: true });
+                  setBuyNowConfirmOpen(false);
+                }}
+              >
+                Buy This Product Only
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {soldOutPopupVariant && (
         <div
           className="pdp-soldout-backdrop"
+          style={{ position: 'fixed', inset: 0, zIndex: 1200 }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="pdp-soldout-title"
@@ -157,6 +212,7 @@ export default function ProductDetailPage() {
           </div>
         </div>
       )}
+      <div className="page-enter">
       <section className="pdp-section">
         <div className="container">
           <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -326,6 +382,17 @@ export default function ProductDetailPage() {
 
                 <button
                   type="button"
+                  className="pdp-wishlist-btn"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  disabled={isSoldOut || quantity <= 1}
+                  aria-label="Decrease quantity by 1"
+                  title="Remove 1 quantity"
+                >
+                  <Trash2 size={17} strokeWidth={1.7} aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
                   className={`btn btn-primary pdp-add-btn ${justAdded ? 'is-added' : ''}`}
                   onClick={handleAddToCart}
                   disabled={isSoldOut}
@@ -343,6 +410,15 @@ export default function ProductDetailPage() {
                       <span>Add to Cart</span>
                     </>
                   )}
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary pdp-add-btn"
+                  onClick={handleBuyNow}
+                  disabled={isSoldOut}
+                >
+                  <span>Buy Now</span>
                 </button>
 
                 <button
@@ -434,5 +510,6 @@ export default function ProductDetailPage() {
         </div>
       </section>
     </div>
+    </>
   );
 }

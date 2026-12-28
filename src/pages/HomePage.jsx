@@ -164,9 +164,9 @@ export default function HomePage() {
           <div className="container">
             <div className="section-header">
               <div>
-                <span className="eyebrow">Recommendations</span>
+                <span className="eyebrow">Featured Collection</span>
                 <h2 id="home-picks-heading" className="section-title home-picks-title">
-                  CUSTOMER PICKS
+                  SIGNATURE ESSENTIALS
                 </h2>
               </div>
               <Link to="/shop" className="text-link">
