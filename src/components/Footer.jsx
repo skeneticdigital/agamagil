@@ -13,6 +13,7 @@ const QUICK_LINKS = [
 
 const SUPPORT_LINKS = [
   { label: 'Track Your Order', to: '/track-order' },
+  { label: 'My Orders', to: '/track-order' },
   { label: 'Wishlist', to: '/wishlist' },
   { label: 'FAQs', to: '/faqs' },
 ];

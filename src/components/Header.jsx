@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { Heart, Menu, ShoppingBag, Truck, X } from 'lucide-react';
+import { Heart, Mail, Menu, ShoppingBag, Truck, X } from 'lucide-react';
 import BrandLogo from './BrandLogo';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
@@ -27,6 +27,22 @@ const DRAWER_NAV = [
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
+  const [notifyEnabled, setNotifyEnabled] = useState(() => {
+    try {
+      return localStorage.getItem('agamagil_email_notify_enabled_v1') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [notifyEmail, setNotifyEmail] = useState(() => {
+    try {
+      return localStorage.getItem('agamagil_otp_email_v1') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [notifyMsg, setNotifyMsg] = useState('');
   const { itemCount, openDrawer } = useCart();
   const { count: wishlistCount } = useWishlist();
   const location = useLocation();
@@ -153,6 +169,155 @@ export default function Header() {
           </div>
         </div>
       </header>
+
+      {notifyOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 1300,
+            background: 'rgba(15, 23, 42, 0.52)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+          }}
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setNotifyOpen(false)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const clean = notifyEmail.trim().toLowerCase();
+              if (!clean || !clean.includes('@')) {
+                setNotifyMsg('Please enter a valid email address.');
+                return;
+              }
+              try {
+                const raw = localStorage.getItem('agamagil_subscribers_v1');
+                const list = raw ? JSON.parse(raw) : [];
+                if (!list.includes(clean)) {
+                  localStorage.setItem('agamagil_subscribers_v1', JSON.stringify([clean, ...list]));
+                }
+              } catch {}
+              setNotifyMsg('Subscribed! You will receive all Agamagil updates & offers by email.');
+              setNotifyEmail('');
+            }}
+            style={{
+              width: 'min(400px, 100%)',
+              background: '#fdf8f0',
+              borderRadius: '14px',
+              padding: '1.5rem',
+              border: '1px solid rgba(18,59,42,0.16)',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.22)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.85rem',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', color: '#123b2a' }}>
+                Get Updates &amp; Offers
+              </strong>
+              <button type="button" onClick={() => setNotifyOpen(false)} aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
+            <p style={{ fontSize: '0.84rem', color: '#5a4b3c', lineHeight: 1.45 }}>
+              Enter your email address to receive notifications about new products, offers, and coupon codes.
+            </p>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                background: '#ffffff',
+                border: '1px solid #e5e7eb',
+                borderRadius: '12px',
+                padding: '0.85rem 1rem',
+              }}
+            >
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', fontSize: '0.92rem', color: '#374151', fontWeight: 500 }}>
+                <Mail size={17} style={{ color: '#6b7280' }} />
+                <span>Email</span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={notifyEnabled}
+                aria-label="Enable email notifications"
+                onClick={() => {
+                  const next = !notifyEnabled;
+                  setNotifyEnabled(next);
+                  const savedEmail = (notifyEmail || localStorage.getItem('agamagil_otp_email_v1') || '').trim().toLowerCase();
+                  try {
+                    localStorage.setItem('agamagil_email_notify_enabled_v1', String(next));
+                    if (next && savedEmail) {
+                      const raw = localStorage.getItem('agamagil_subscribers_v1');
+                      const list = raw ? JSON.parse(raw) : [];
+                      if (!list.includes(savedEmail)) {
+                        localStorage.setItem('agamagil_subscribers_v1', JSON.stringify([savedEmail, ...list]));
+                      }
+                      setNotifyEmail(savedEmail);
+                      setNotifyMsg(`Notifications enabled for ${savedEmail}`);
+                    } else if (!next) {
+                      setNotifyMsg('Email notifications turned off.');
+                    } else {
+                      setNotifyMsg('Enter your email below to enable notifications.');
+                    }
+                  } catch {}
+                }}
+                style={{
+                  width: '44px',
+                  height: '24px',
+                  borderRadius: '999px',
+                  border: `1.5px solid ${notifyEnabled ? '#123b2a' : '#d1d5db'}`,
+                  background: notifyEnabled ? '#123b2a' : '#ffffff',
+                  position: 'relative',
+                  cursor: 'pointer',
+                  transition: 'all 180ms ease',
+                  padding: 0,
+                }}
+              >
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '2px',
+                    left: notifyEnabled ? '22px' : '2px',
+                    width: '17px',
+                    height: '17px',
+                    borderRadius: '50%',
+                    background: notifyEnabled ? '#ffffff' : '#6b7280',
+                    transition: 'left 180ms ease',
+                  }}
+                />
+              </button>
+            </div>
+            {notifyEnabled && !notifyEmail && (
+              <input
+                type="email"
+                value={notifyEmail}
+                onChange={(e) => setNotifyEmail(e.target.value)}
+                placeholder="Enter your email address"
+                className="form-input"
+                required
+              />
+            )}
+            {notifyMsg && (
+              <p style={{ fontSize: '0.82rem', color: notifyEnabled ? '#15803d' : '#6b7280' }}>
+                {notifyMsg}
+              </p>
+            )}
+            {notifyEnabled && !localStorage.getItem('agamagil_otp_email_v1') && (
+              <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+                Save Email
+              </button>
+            )}
+          </form>
+        </div>
+      )}
 
       {/* Mobile Navigation Drawer */}
       <div

@@ -616,12 +616,35 @@
   }
 
   .pdp-purchase-row {
-    grid-template-columns: 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
   }
 
   .pdp-qty {
-    grid-column: 1 / -1;
+    order: 1;
+    flex: 1 1 130px;
+    max-width: 170px;
     justify-content: space-between;
+  }
+
+  .pdp-purchase-row > .pdp-wishlist-btn:first-of-type {
+    order: 2;
+    flex: 0 0 48px;
+  }
+
+  .pdp-purchase-row > .pdp-wishlist-btn:last-of-type {
+    order: 3;
+    flex: 0 0 48px;
+  }
+
+  .pdp-purchase-row > .pdp-add-btn {
+    order: 4;
+    flex: 1 1 calc(50% - 0.3rem);
+    padding-inline: 0.65rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
   }
 
   .pdp-related__grid {
