@@ -104,6 +104,7 @@ export default function CartDrawer() {
   const [phone, setPhone] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState('');
+  const [otpToken, setOtpToken] = useState('');
   const [otpError, setOtpError] = useState('');
   const [otpTimer, setOtpTimer] = useState(0);
   const [isEmailVerified, setIsEmailVerified] = useState(() => {
@@ -289,7 +290,7 @@ export default function CartDrawer() {
     setOtpError('');
     setOtpCode('');
     try {
-      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+      const apiBase = import.meta.env.VITE_API_URL || '';
       const resp = await fetch(`${apiBase}/api/auth/send-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -301,6 +302,7 @@ export default function CartDrawer() {
         return;
       }
       setOtpSent(true);
+      setOtpToken(data.token || '');
       setOtpTimer(data.expiresIn || 30);
     } catch {
       // Production static hosting fallback (no local Node server reachable)
@@ -320,11 +322,11 @@ export default function CartDrawer() {
       return;
     }
     try {
-      const apiBase = import.meta.env.VITE_API_URL || 'http://localhost:4000';
+      const apiBase = import.meta.env.VITE_API_URL || '';
       const resp = await fetch(`${apiBase}/api/auth/verify-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: otpEmail, otp: otpCode.trim() }),
+        body: JSON.stringify({ email: otpEmail, otp: otpCode.trim(), token: otpToken }),
       });
       const data = await resp.json();
       if (!resp.ok) {

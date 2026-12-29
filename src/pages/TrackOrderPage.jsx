@@ -18,6 +18,8 @@ export default function TrackOrderPage() {
   const [tab, setTab] = useState('track'); // 'track' | 'orders'
   const [orderNumber, setOrderNumber] = useState('');
   const [email, setEmail] = useState('');
+  const [lookupQuery, setLookupQuery] = useState('');
+  const [matchedOrders, setMatchedOrders] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [notifyEnabled, setNotifyEnabled] = useState(() => {
@@ -96,11 +98,12 @@ export default function TrackOrderPage() {
             textAlign: 'center',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'nowrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
             <button
               type="button"
               onClick={() => setTab('track')}
               className={`btn ${tab === 'track' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ flex: 1, whiteSpace: 'nowrap', paddingInline: '0.75rem' }}
             >
               <Truck size={15} />
               <span>Track Order</span>
@@ -109,6 +112,7 @@ export default function TrackOrderPage() {
               type="button"
               onClick={() => setTab('orders')}
               className={`btn ${tab === 'orders' ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ flex: 1, whiteSpace: 'nowrap', paddingInline: '0.75rem' }}
             >
               <ShoppingBag size={15} />
               <span>My Orders</span>
@@ -290,17 +294,51 @@ export default function TrackOrderPage() {
               >
                 My Orders
               </h1>
-              {orders.length === 0 ? (
-                <div style={{ textAlign: 'center', background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '2.25rem 1.25rem' }}>
-                  <Package size={32} style={{ color: '#007558', margin: '0 auto 0.75rem' }} />
-                  <p style={{ fontWeight: 600, marginBottom: '0.35rem' }}>You haven&apos;t placed any orders yet.</p>
-                  <p style={{ fontSize: '0.86rem', color: '#6b7280', marginBottom: '1.25rem' }}>
-                    Once you complete a purchase, your orders and invoices will appear here.
-                  </p>
-                  <Link to="/shop" className="btn btn-primary">Shop Now</Link>
-                </div>
-              ) : (
-                orders.map((order) => (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const q = lookupQuery.trim().toLowerCase();
+                  if (!q) return;
+                  const hits = orders.filter((o) => {
+                    const e1 = String(o.email || o.customerEmail || '').toLowerCase();
+                    const p1 = String(o.phone || o.customerPhone || '').replace(/\D/g, '');
+                    const qp = q.replace(/\D/g, '');
+                    return (e1 && e1 === q) || (qp.length >= 6 && p1.includes(qp));
+                  });
+                  setMatchedOrders(hits);
+                }}
+                style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.75rem' }}
+              >
+                <input
+                  type="email"
+                  value={lookupQuery}
+                  onChange={(e) => setLookupQuery(e.target.value)}
+                  placeholder="Enter your email address"
+                  className="form-input"
+                  style={{ flex: 1 }}
+                  required
+                />
+                <button type="submit" className="btn btn-primary" style={{ whiteSpace: 'nowrap' }}>
+                  Check My Orders
+                </button>
+              </form>
+              {(() => {
+                const displayOrders = matchedOrders !== null ? matchedOrders : orders;
+                if (displayOrders.length === 0) {
+                  return (
+                    <div style={{ textAlign: 'center', background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '2.25rem 1.25rem' }}>
+                      <Package size={32} style={{ color: '#007558', margin: '0 auto 0.75rem' }} />
+                      <p style={{ fontWeight: 600, marginBottom: '0.35rem' }}>
+                        {matchedOrders !== null ? 'No orders found for that email / mobile number.' : 'You haven\u0027t placed any orders yet.'}
+                      </p>
+                      <p style={{ fontSize: '0.86rem', color: '#6b7280', marginBottom: '1.25rem' }}>
+                        Once you complete a purchase, your orders and invoices will appear here.
+                      </p>
+                      <Link to="/shop" className="btn btn-primary">Shop Now</Link>
+                    </div>
+                  );
+                }
+                return displayOrders.map((order) => (
                   <div key={order.id} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <strong style={{ color: '#123b2a' }}>{order.id}</strong>
@@ -319,8 +357,8 @@ export default function TrackOrderPage() {
                       <span>Download Invoice</span>
                     </button>
                   </div>
-                ))
-              )}
+                ));
+              })()}
             </div>
           )}
         </div>
