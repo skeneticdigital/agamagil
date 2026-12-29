@@ -2076,73 +2076,162 @@ export default function AdminPage() {
           {activeTab === 'invoices' && (
             <div className="admin-section">
               {selectedInvoice && (
-                <div className="admin-card admin-invoice-sheet">
-                  <div className="admin-card__head">
-                    <div>
-                      <h2>Tax Invoice · {selectedInvoice.invoiceNumber}</h2>
-                      <p className="admin-muted">
-                        Date: {new Date(selectedInvoice.createdAt).toLocaleString()} ·{' '}
-                        Payment: {selectedInvoice.paymentMethod} ({selectedInvoice.paymentId})
+                <div
+                  className="admin-preview-backdrop"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Tax Invoice Preview"
+                  onClick={() => setSelectedInvoice(null)}
+                >
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    style={{
+                      width: 'min(780px, calc(100vw - 2rem))',
+                      maxHeight: '92vh',
+                      background: '#ffffff',
+                      borderRadius: '10px',
+                      overflow: 'hidden',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      boxShadow: '0 24px 64px rgba(0,0,0,0.35)',
+                    }}
+                  >
+                    {/* Dark Top Bar */}
+                    <div
+                      className="admin-invoice-toolbar"
+                      style={{
+                        background: '#1f2937',
+                        color: '#ffffff',
+                        padding: '0.7rem 1rem',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.75rem',
+                        flexWrap: 'wrap',
+                      }}
+                    >
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600, fontSize: '0.9rem' }}>
+                        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981' }} />
+                        TAX INVOICE (Sales) - Preview
+                      </span>
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          onClick={() => window.print()}
+                          style={{ background: '#007558', color: '#fff', border: 'none', borderRadius: '6px', padding: '0.4rem 0.85rem', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          <Printer size={14} />
+                          <span>Print Invoice</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => window.print()}
+                          style={{ background: '#374151', color: '#fff', border: '1px solid #4b5563', borderRadius: '6px', padding: '0.4rem 0.85rem', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          <Download size={14} />
+                          <span>Download PDF</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedInvoice(null)}
+                          style={{ background: '#dc2626', color: '#fff', border: 'none', borderRadius: '6px', padding: '0.4rem 0.85rem', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
+                        >
+                          <X size={14} />
+                          <span>Close</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Printable A4 Invoice Body */}
+                    <div className="admin-invoice-print-body" style={{ overflowY: 'auto', padding: '1.75rem 2rem', color: '#111827', fontFamily: 'Arial, sans-serif' }}>
+                      <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
+                        <img
+                          src={IMAGES.brand.logoTransparent}
+                          alt="Agamagil"
+                          style={{ height: '48px', margin: '0 auto 0.25rem', objectFit: 'contain' }}
+                        />
+                      </div>
+
+                      <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.85rem', color: '#111827' }}>
+                        TAX INVOICE (SALES)
+                      </h3>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.25rem', fontSize: '0.82rem', lineHeight: 1.55, marginBottom: '1.1rem' }}>
+                        <div>
+                          <div style={{ fontWeight: 700 }}>Branch</div>
+                          <div style={{ fontWeight: 700, color: '#123b2a' }}>{siteConfig.brand.name}</div>
+                          <div>GSTIN: {selectedInvoice.sellerGstin || '-'}</div>
+                          <div>Address: Kangeyam, Tamil Nadu, India</div>
+                          <div>State: Tamil Nadu (Code: 33)</div>
+                          <div>Country: India</div>
+                          <div>Phone: {siteConfig.contact.phone}</div>
+                          <div>Website: www.agamagil.com</div>
+                        </div>
+                        <div>
+                          <div style={{ fontWeight: 700 }}>Customer :</div>
+                          <div style={{ fontWeight: 700 }}>Billed To</div>
+                          <div>GSTIN: {selectedInvoice.billingGstin || '-'}</div>
+                          <div>Name: {selectedInvoice.customerName || 'Customer'}</div>
+                          <div>Email: {selectedInvoice.email || '-'}</div>
+                          <div>Phone: {selectedInvoice.phone || selectedInvoice.customerPhone || '-'}</div>
+                          <div>Address: {selectedInvoice.address || selectedInvoice.customerAddress || '-'}</div>
+                          <div><strong>Invoice Number:</strong> {selectedInvoice.displayInvoiceNo || 'inv001'}</div>
+                        </div>
+                      </div>
+
+                      <p style={{ fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.5rem' }}>
+                        Date : {selectedInvoice.createdAt ? new Date(selectedInvoice.createdAt).toLocaleString('en-GB') : '-'}
                       </p>
-                    </div>
-                    <div className="admin-row-actions">
-                      <button
-                        type="button"
-                        className="btn btn-primary"
-                        onClick={() => window.print()}
-                      >
-                        <Printer size={15} />
-                        <span>Print / Save PDF</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="admin-icon-btn"
-                        onClick={() => setSelectedInvoice(null)}
-                        aria-label="Close invoice"
-                      >
-                        <X size={18} />
-                      </button>
-                    </div>
-                  </div>
 
-                  <div className="admin-invoice-meta">
-                    <div>
-                      <strong>From:</strong> {siteConfig.brand.name} ({siteConfig.contact.email} · {siteConfig.contact.phone})
-                    </div>
-                    <div>
-                      <strong>Bill To:</strong> {selectedInvoice.customerName || 'Customer'}
-                      {selectedInvoice.customerPhone ? ` · ${selectedInvoice.customerPhone}` : ''}
-                      {selectedInvoice.customerAddress ? ` · ${selectedInvoice.customerAddress}` : ''}
-                    </div>
-                  </div>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', marginBottom: '1rem' }}>
+                        <thead>
+                          <tr style={{ background: '#f9fafb', borderTop: '1px solid #111827', borderBottom: '1px solid #111827' }}>
+                            <th style={{ padding: '8px', textAlign: 'left', border: '1px solid #d1d5db' }}>S.NO</th>
+                            <th style={{ padding: '8px', textAlign: 'left', border: '1px solid #d1d5db' }}>Item Name</th>
+                            <th style={{ padding: '8px', textAlign: 'right', border: '1px solid #d1d5db' }}>CGST (2.5%)</th>
+                            <th style={{ padding: '8px', textAlign: 'right', border: '1px solid #d1d5db' }}>SGST (2.5%)</th>
+                            <th style={{ padding: '8px', textAlign: 'right', border: '1px solid #d1d5db' }}>Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(selectedInvoice.items || []).map((it, idx) => {
+                            const qty = Number(it.quantity || 1);
+                            const unit = Number(it.unitPrice ?? it.price ?? 0);
+                            const amt = unit * qty;
+                            const halfTax = (amt - amt / 1.05) / 2;
+                            return (
+                              <tr key={idx}>
+                                <td style={{ padding: '8px', border: '1px solid #d1d5db' }}>{idx + 1}</td>
+                                <td style={{ padding: '8px', border: '1px solid #d1d5db' }}>
+                                  <strong>{it.name}</strong>{it.variantLabel ? ` (${it.variantLabel})` : ''} × {qty}
+                                </td>
+                                <td style={{ padding: '8px', textAlign: 'right', border: '1px solid #d1d5db' }}>
+                                  {formatPrice(halfTax)}
+                                </td>
+                                <td style={{ padding: '8px', textAlign: 'right', border: '1px solid #d1d5db' }}>
+                                  {formatPrice(halfTax)}
+                                </td>
+                                <td style={{ padding: '8px', textAlign: 'right', border: '1px solid #d1d5db', fontWeight: 700 }}>
+                                  {formatPrice(amt)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
 
-                  <table className="admin-table" style={{ marginTop: '1rem' }}>
-                    <thead>
-                      <tr>
-                        <th>Item</th>
-                        <th>Pack</th>
-                        <th>Qty</th>
-                        <th>Price</th>
-                        <th>Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(selectedInvoice.items || []).map((it, idx) => (
-                        <tr key={idx}>
-                          <td>{it.name}</td>
-                          <td>{it.variantLabel || '-'}</td>
-                          <td className="tabular-nums">{it.quantity}</td>
-                          <td className="tabular-nums">{formatPrice(it.price)}</td>
-                          <td className="tabular-nums">{formatPrice(it.price * it.quantity)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '2px solid #111827', borderBottom: '1px solid #d1d5db', padding: '0.65rem 0', fontWeight: 700, fontSize: '0.92rem', marginBottom: '1.1rem' }}>
+                        <span>PAYMENT: {selectedInvoice.paymentMethod || 'ONLINE'} {selectedInvoice.paymentId ? `(${selectedInvoice.paymentId})` : ''}</span>
+                        <span>PAYABLE NET AMOUNT : {formatPrice(Number(selectedInvoice.total || 0))}</span>
+                      </div>
 
-                  <div className="admin-invoice-totals">
-                    <div>Subtotal: <strong className="tabular-nums">{formatPrice(selectedInvoice.subtotal)}</strong></div>
-                    <div>Delivery Fee: <strong className="tabular-nums">{selectedInvoice.deliveryFee === 0 ? 'Free' : formatPrice(selectedInvoice.deliveryFee)}</strong></div>
-                    <div className="admin-invoice-grand">Grand Total: <strong className="tabular-nums">{formatPrice(selectedInvoice.total)}</strong></div>
+                      <div style={{ fontSize: '0.76rem', color: '#4b5563', lineHeight: 1.55 }}>
+                        <div style={{ fontWeight: 700, color: '#111827', marginBottom: '0.25rem' }}>Terms &amp; Conditions</div>
+                        <div>1. Goods once sold are eligible for return/replacement only as per our Refund &amp; Return Policy.</div>
+                        <div>2. Please inspect the package upon delivery and contact shop@agamagil.com within 7 days for any issues.</div>
+                        <div>3. All disputes are subject to Kangeyam / Tamil Nadu jurisdiction.</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
@@ -2198,37 +2287,56 @@ export default function AdminPage() {
                   <table className="admin-table">
                     <thead>
                       <tr>
-                        <th>Invoice #</th>
-                        <th>Date</th>
-                        <th>Customer</th>
-                        <th>Payment</th>
-                        <th>Total</th>
-                        <th>Actions</th>
+                        <th>INVOICE NUMBER</th>
+                        <th>ORDER ID</th>
+                        <th>CUSTOMER</th>
+                        <th>DATE &amp; TIME</th>
+                        <th>TOTAL AMOUNT</th>
+                        <th>ACTIONS</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredInvoices.map((inv) => (
+                      {filteredInvoices.map((inv, invIdx) => {
+                        const invCode = `inv${String(invIdx + 1).padStart(3, '0')}`;
+                        return (
                         <tr key={inv.id}>
-                          <td className="tabular-nums"><strong>{inv.invoiceNumber}</strong></td>
-                          <td className="admin-muted">{new Date(inv.createdAt).toLocaleString()}</td>
+                          <td className="tabular-nums">
+                            <strong style={{ color: '#007558' }}>{invCode}</strong>
+                          </td>
+                          <td><strong>{inv.id}</strong></td>
                           <td>{inv.customerName || 'Customer'}</td>
-                          <td>{inv.paymentMethod}</td>
-                          <td className="tabular-nums"><strong>{formatPrice(inv.total)}</strong></td>
+                          <td className="admin-muted">
+                            {inv.createdAt ? new Date(inv.createdAt).toLocaleString('en-GB') : '-'}
+                          </td>
+                          <td className="tabular-nums"><strong>{formatPrice(inv.total || 0)}</strong></td>
                           <td>
                             <div className="admin-row-actions">
                               <button
                                 type="button"
                                 className="btn btn-secondary"
-                                onClick={() => setSelectedInvoice(inv)}
+                                style={{ padding: '0.32rem 0.65rem', fontSize: '0.78rem' }}
+                                onClick={() => setSelectedInvoice({ ...inv, displayInvoiceNo: invCode })}
                               >
-                                <FileText size={14} />
-                                <span>View / Print</span>
+                                <Eye size={14} />
+                                <span>Preview</span>
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-primary"
+                                style={{ padding: '0.32rem 0.65rem', fontSize: '0.78rem' }}
+                                onClick={() => {
+                                  setSelectedInvoice({ ...inv, displayInvoiceNo: invCode });
+                                  window.setTimeout(() => window.print(), 120);
+                                }}
+                              >
+                                <Download size={14} />
+                                <span>PDF</span>
                               </button>
                               <button
                                 type="button"
                                 className="admin-icon-btn admin-icon-btn--danger"
                                 onClick={() => {
-                                  if (window.confirm(`Delete invoice ${inv.invoiceNumber}?`)) {
+                                  if (window.confirm(`Delete invoice ${invCode}?`)) {
                                     deleteInvoice(inv.id);
                                     if (selectedInvoice?.id === inv.id) setSelectedInvoice(null);
                                     showToast('Invoice deleted.');
@@ -2241,7 +2349,8 @@ export default function AdminPage() {
                             </div>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 )}
@@ -2635,8 +2744,8 @@ export default function AdminPage() {
               <div className="admin-card">
                 <div className="admin-card__head">
                   <div>
-                    <h2>Orders ({invoices.length})</h2>
-                    <p className="admin-muted">All customer orders placed through the Agamagil checkout.</p>
+                    <h2>Orders Management</h2>
+                    <p className="admin-muted">Track and update customer order statuses.</p>
                   </div>
                 </div>
                 {invoices.length === 0 ? (
@@ -2646,28 +2755,81 @@ export default function AdminPage() {
                     <table className="admin-table">
                       <thead>
                         <tr>
-                          <th>Order ID</th>
-                          <th>Customer</th>
-                          <th>Items</th>
-                          <th>Total</th>
-                          <th>Payment</th>
-                          <th>Date</th>
+                          <th>ORDER ID</th>
+                          <th>CUSTOMER DETAILS</th>
+                          <th>DATE</th>
+                          <th>TOTAL AMOUNT</th>
+                          <th>STATUS</th>
+                          <th>ACTIONS</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {invoices.map((inv) => (
-                          <tr key={inv.id}>
-                            <td><strong>{inv.id}</strong></td>
-                            <td>
-                              <div>{inv.customerName || 'Guest'}</div>
-                              <div className="admin-muted">{inv.email || inv.phone || ''}</div>
-                            </td>
-                            <td className="tabular-nums">{(inv.items || []).length} item(s)</td>
-                            <td className="tabular-nums"><strong>{formatPrice(inv.total || 0)}</strong></td>
-                            <td>{inv.paymentMethod || 'Online'}</td>
-                            <td className="admin-muted">{inv.createdAt ? new Date(inv.createdAt).toLocaleDateString() : '-'}</td>
-                          </tr>
-                        ))}
+                        {invoices.map((inv) => {
+                          const st = inv.status || 'Processing';
+                          const isCancelled = st === 'Cancelled';
+                          const isDelivered = st === 'Delivered';
+                          return (
+                            <tr key={inv.id}>
+                              <td><strong>{inv.id}</strong></td>
+                              <td>
+                                <div><strong>{inv.customerName || 'Guest'}</strong></div>
+                                <div className="admin-muted">{inv.email || inv.phone || ''}</div>
+                              </td>
+                              <td className="admin-muted">
+                                {inv.createdAt ? new Date(inv.createdAt).toLocaleDateString('en-GB') : '-'}
+                              </td>
+                              <td className="tabular-nums"><strong>{formatPrice(inv.total || 0)}</strong></td>
+                              <td>
+                                <select
+                                  className="admin-count-badge"
+                                  value={st}
+                                  onChange={(e) => {
+                                    const nextStatus = e.target.value;
+                                    try {
+                                      const raw = localStorage.getItem('agamagil_store_v1');
+                                      const parsed = raw ? JSON.parse(raw) : {};
+                                      const nextInvs = (parsed.invoices || []).map((x) =>
+                                        x.id === inv.id ? { ...x, status: nextStatus } : x
+                                      );
+                                      localStorage.setItem('agamagil_store_v1', JSON.stringify({ ...parsed, invoices: nextInvs }));
+                                    } catch {}
+                                    showToast(`Order ${inv.id} updated to ${nextStatus}.`);
+                                  }}
+                                  style={{
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    fontWeight: 600,
+                                    padding: '0.32rem 0.65rem',
+                                    borderRadius: '999px',
+                                    background: isCancelled ? '#fee4e2' : isDelivered ? '#dcfce7' : '#e0e7ff',
+                                    color: isCancelled ? '#b42318' : isDelivered ? '#15803d' : '#1d4ed8',
+                                  }}
+                                >
+                                  <option value="Payment Confirmed">Payment Confirmed</option>
+                                  <option value="Processing">Processing</option>
+                                  <option value="Packed">Packed</option>
+                                  <option value="Shipped">Shipped</option>
+                                  <option value="Out for Delivery">Out for Delivery</option>
+                                  <option value="Delivered">Delivered</option>
+                                  <option value="Cancelled">Cancelled</option>
+                                </select>
+                              </td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary"
+                                  style={{ padding: '0.32rem 0.7rem', fontSize: '0.78rem' }}
+                                  onClick={() => {
+                                    setSelectedInvoice(inv);
+                                    setActiveTab('invoices');
+                                  }}
+                                >
+                                  View Details
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

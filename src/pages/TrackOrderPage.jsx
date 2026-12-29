@@ -47,41 +47,112 @@ export default function TrackOrderPage() {
       setResult(null);
       return;
     }
+    const found = orders.find((o) => {
+      const oId = String(o.id || o.orderNumber || '').trim().toUpperCase();
+      const oEmail = String(o.email || o.customerEmail || '').trim().toLowerCase();
+      return oId === cleanOrder && oEmail === cleanEmail;
+    });
+    if (!found) {
+      setResult(null);
+      setError('No order found matching that Order Number and Email Address.');
+      return;
+    }
     setError('');
-    const found = orders.find(
-      (o) => String(o.id || '').toUpperCase() === cleanOrder
-    );
     setResult({
-      orderId: found?.id || cleanOrder,
+      orderId: found.id || cleanOrder,
       email: cleanEmail,
-      status: found?.status || 'Order Confirmed · Preparing for Dispatch',
+      status: found.status || 'Order Confirmed · Preparing for Dispatch',
       eta: '2–4 Working Days',
-      total: found?.total,
+      total: found.total,
     });
   };
 
-  const handlePrintInvoice = (order) => {
-    const win = window.open('', '_blank', 'width=720,height=800');
+  const handlePrintInvoice = (order, idx = 0) => {
+    const win = window.open('', '_blank', 'width=820,height=900');
     if (!win) return;
+    const invCode = `inv${String(idx + 1).padStart(3, '0')}`;
+    const dateStr = order.createdAt ? new Date(order.createdAt).toLocaleString('en-GB') : new Date().toLocaleString('en-GB');
     const rows = (order.items || [])
-      .map(
-        (it) =>
-          `<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb">${it.name} (${it.variantLabel || ''})</td><td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:center">${it.quantity || 1}</td><td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right">${formatPrice((it.unitPrice || it.price || 0) * (it.quantity || 1))}</td></tr>`
-      )
+      .map((it, i) => {
+        const qty = Number(it.quantity || 1);
+        const unit = Number(it.unitPrice ?? it.price ?? 0);
+        const amt = unit * qty;
+        const halfTax = (amt - amt / 1.05) / 2;
+        return `
+          <tr>
+            <td style="padding:8px;border:1px solid #d1d5db;">${i + 1}</td>
+            <td style="padding:8px;border:1px solid #d1d5db;"><strong>${it.name || ''}</strong>${it.variantLabel ? ` (${it.variantLabel})` : ''} &times; ${qty}</td>
+            <td style="padding:8px;border:1px solid #d1d5db;text-align:right;">${formatPrice(halfTax)}</td>
+            <td style="padding:8px;border:1px solid #d1d5db;text-align:right;">${formatPrice(halfTax)}</td>
+            <td style="padding:8px;border:1px solid #d1d5db;text-align:right;font-weight:700;">${formatPrice(amt)}</td>
+          </tr>`;
+      })
       .join('');
     win.document.write(`
-      <html><head><title>Invoice ${order.id}</title></head>
-      <body style="font-family:Arial,sans-serif;padding:32px;color:#123b2a">
-        <h2 style="margin-top:0">Agamagil — Tax Invoice</h2>
-        <p><strong>Order ID:</strong> ${order.id}</p>
-        <p><strong>Payment Status:</strong> ${order.paymentStatus || 'Paid'}</p>
-        <table style="width:100%;border-collapse:collapse;margin-top:16px">
-          <thead><tr><th style="text-align:left;padding:8px;border-bottom:2px solid #123b2a">Item</th><th style="padding:8px;border-bottom:2px solid #123b2a">Qty</th><th style="text-align:right;padding:8px;border-bottom:2px solid #123b2a">Amount</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <h3 style="text-align:right;margin-top:18px">Total: ${formatPrice(order.total || 0)}</h3>
+      <html>
+      <head>
+        <title>Tax Invoice ${invCode}</title>
+        <style>
+          @page { size: A4; margin: 12mm; }
+          body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 24px; }
+        </style>
+      </head>
+      <body>
+        <div style="max-width:740px;margin:0 auto;">
+          <div style="text-align:center;margin-bottom:18px;">
+            <div style="font-family:Georgia,serif;font-size:26px;font-weight:700;color:#123b2a;">Agamagil</div>
+            <div style="font-size:11px;color:#6d2e03;">Pure, Honest Pantry Essentials</div>
+          </div>
+          <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;">TAX INVOICE (SALES)</h3>
+          <div style="display:flex;justify-content:space-between;gap:24px;font-size:12px;line-height:1.6;margin-bottom:16px;">
+            <div style="flex:1;">
+              <div><strong>Branch</strong></div>
+              <div style="font-weight:700;color:#123b2a;">Agamagil</div>
+              <div>GSTIN: -</div>
+              <div>Address: Kangeyam, Tamil Nadu, India</div>
+              <div>State: Tamil Nadu (Code: 33)</div>
+              <div>Country: India</div>
+              <div>Phone: +91 9894768496</div>
+              <div>Website: www.agamagil.com</div>
+            </div>
+            <div style="flex:1;">
+              <div><strong>Customer :</strong></div>
+              <div><strong>Billed To</strong></div>
+              <div>GSTIN: ${order.billingGstin || '-'}</div>
+              <div>Name: ${order.customerName || 'Customer'}</div>
+              <div>Email: ${order.email || order.customerEmail || '-'}</div>
+              <div>Phone: ${order.phone || order.customerPhone || '-'}</div>
+              <div>Address: ${order.address || order.customerAddress || '-'}</div>
+              <div><strong>Invoice Number:</strong> ${invCode}</div>
+            </div>
+          </div>
+          <p style="font-size:12px;font-weight:600;margin:0 0 8px;">Date : ${dateStr}</p>
+          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:14px;">
+            <thead>
+              <tr style="background:#f9fafb;border-top:1px solid #111827;border-bottom:1px solid #111827;">
+                <th style="padding:8px;border:1px solid #d1d5db;text-align:left;">S.NO</th>
+                <th style="padding:8px;border:1px solid #d1d5db;text-align:left;">Item Name</th>
+                <th style="padding:8px;border:1px solid #d1d5db;text-align:right;">CGST (2.5%)</th>
+                <th style="padding:8px;border:1px solid #d1d5db;text-align:right;">SGST (2.5%)</th>
+                <th style="padding:8px;border:1px solid #d1d5db;text-align:right;">Amount</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+          <div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid #111827;border-bottom:1px solid #d1d5db;padding:10px 0;font-weight:700;font-size:13px;margin-bottom:16px;">
+            <span>PAYMENT: ${order.paymentMethod || 'ONLINE'}${order.paymentId ? ` (${order.paymentId})` : ''}</span>
+            <span>PAYABLE NET AMOUNT : ${formatPrice(Number(order.total || 0))}</span>
+          </div>
+          <div style="font-size:11px;color:#4b5563;line-height:1.55;">
+            <div style="font-weight:700;color:#111827;margin-bottom:4px;">Terms &amp; Conditions</div>
+            <div>1. Goods once sold are eligible for return/replacement only as per our Refund &amp; Return Policy.</div>
+            <div>2. Please inspect the package upon delivery and contact shop@agamagil.com within 7 days for any issues.</div>
+            <div>3. All disputes are subject to Kangeyam / Tamil Nadu jurisdiction.</div>
+          </div>
+        </div>
         <script>window.print();</script>
-      </body></html>
+      </body>
+      </html>
     `);
     win.document.close();
   };
@@ -323,13 +394,23 @@ export default function TrackOrderPage() {
                 </button>
               </form>
               {(() => {
-                const displayOrders = matchedOrders !== null ? matchedOrders : orders;
+                if (matchedOrders === null) {
+                  return (
+                    <div style={{ textAlign: 'center', background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '1.75rem 1.25rem' }}>
+                      <Package size={28} style={{ color: '#007558', margin: '0 auto 0.5rem' }} />
+                      <p style={{ fontSize: '0.88rem', color: '#4b5563' }}>
+                        Enter your email address and click <strong>Check My Orders</strong> to view your orders and invoices.
+                      </p>
+                    </div>
+                  );
+                }
+                const displayOrders = matchedOrders;
                 if (displayOrders.length === 0) {
                   return (
                     <div style={{ textAlign: 'center', background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '2.25rem 1.25rem' }}>
                       <Package size={32} style={{ color: '#007558', margin: '0 auto 0.75rem' }} />
                       <p style={{ fontWeight: 600, marginBottom: '0.35rem' }}>
-                        {matchedOrders !== null ? 'No orders found for that email / mobile number.' : 'You haven\u0027t placed any orders yet.'}
+                        No orders found for that email address.
                       </p>
                       <p style={{ fontSize: '0.86rem', color: '#6b7280', marginBottom: '1.25rem' }}>
                         Once you complete a purchase, your orders and invoices will appear here.
@@ -338,7 +419,7 @@ export default function TrackOrderPage() {
                     </div>
                   );
                 }
-                return displayOrders.map((order) => (
+                return displayOrders.map((order, idx) => (
                   <div key={order.id} style={{ background: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '12px', padding: '1.15rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <strong style={{ color: '#123b2a' }}>{order.id}</strong>
@@ -350,7 +431,7 @@ export default function TrackOrderPage() {
                     <button
                       type="button"
                       className="btn btn-secondary"
-                      onClick={() => handlePrintInvoice(order)}
+                      onClick={() => handlePrintInvoice(order, idx)}
                       style={{ alignSelf: 'flex-start', marginTop: '0.25rem' }}
                     >
                       <FileText size={14} />

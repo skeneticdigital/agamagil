@@ -61,6 +61,18 @@ const INDIAN_STATES = [
   'Other',
 ];
 
+const INDIAN_CITIES = [
+  'Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli', 'Salem', 'Tirunelveli',
+  'Erode', 'Vellore', 'Thoothukudi', 'Dindigul', 'Thanjavur', 'Virudhunagar',
+  'Sivakasi', 'Srivilliputtur', 'Karur', 'Namakkal', 'Nagercoil', 'Kanchipuram',
+  'Tiruppur', 'Hosur', 'Bengaluru', 'Mysuru', 'Mangaluru', 'Hubballi',
+  'Kochi', 'Thiruvananthapuram', 'Kozhikode', 'Thrissur', 'Hyderabad',
+  'Visakhapatnam', 'Vijayawada', 'Tirupati', 'Mumbai', 'Pune', 'Nagpur',
+  'Nashik', 'New Delhi', 'Noida', 'Gurugram', 'Ahmedabad', 'Surat',
+  'Vadodara', 'Rajkot', 'Kolkata', 'Jaipur', 'Lucknow', 'Bhopal', 'Indore',
+  'Chandigarh', 'Patna', 'Bhubaneswar', 'Guwahati', 'Puducherry',
+];
+
 function loadSavedAddress() {
   try {
     const raw = localStorage.getItem(SAVED_ADDR_KEY);
@@ -82,7 +94,7 @@ export default function CartDrawer() {
     addToCart,
     clearCart,
   } = useCart();
-  const { products } = useStore();
+  const { products, addInvoice } = useStore();
   const navigate = useNavigate();
 
   // Steps: 'cart' | 'otp' | 'address' | 'summary' | 'payment' | 'success'
@@ -402,18 +414,96 @@ export default function CartDrawer() {
       document.body.appendChild(script);
     });
 
+  const finalizeOrder = (id, methodLabel, paymentRef = '') => {
+    const orderRecord = {
+      id,
+      orderNumber: id,
+      customerName: address.fullName || 'Guest',
+      email: address.email || otpEmail || '',
+      phone: phone || '',
+      address: `${address.street || ''}, ${address.city || ''}, ${address.state || ''}, India ${address.pincode || ''}`.trim(),
+      billingGstin: billing.gstin || '',
+      billingBusinessName: billing.businessName || '',
+      items: items.map((it) => ({
+        productId: it.productId,
+        name: it.name,
+        variantId: it.variantId,
+        variantLabel: it.variantLabel,
+        quantity: it.quantity,
+        unitPrice: Number(it.unitPrice || it.price || 0),
+        image: it.image,
+      })),
+      subtotal: Number(totalMrp || subtotal || 0),
+      discount: Number(mrpDiscount + couponDiscount + onlineExtraDiscount),
+      couponCode: appliedCoupon?.code || '',
+      total: Number(onlinePayTotal || finalTotal || 0),
+      paymentMethod: methodLabel,
+      paymentId: paymentRef || '',
+      paymentStatus: 'Paid',
+      status: 'Payment Confirmed',
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      if (typeof addInvoice === 'function') {
+        addInvoice(orderRecord);
+      } else {
+        const raw = localStorage.getItem('agamagil_store_v1');
+        const parsed = raw ? JSON.parse(raw) : {};
+        const prevInvoices = Array.isArray(parsed.invoices) ? parsed.invoices : [];
+        localStorage.setItem(
+          'agamagil_store_v1',
+          JSON.stringify({ ...parsed, invoices: [orderRecord, ...prevInvoices] })
+        );
+      }
+    } catch {}
+
+    setOrderId(paymentRef ? `${id} (${paymentRef})` : `${id} (${methodLabel})`);
+    clearCart();
+    setStep('success');
+
+    // Automatically send A4 Tax Invoice email to customer
+    if (orderRecord.email) {
+      fetch(`${import.meta.env.VITE_API_URL || ''}/api/order/send-invoice`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order: orderRecord }),
+      }).catch(() => {});
+    }
+  };
+
   const handleCompletePayment = async (methodLabel) => {
     const razorpayKey = import.meta.env.VITE_RAZORPAY_KEY_ID;
     const id = `AGM-${Math.floor(100000 + Math.random() * 900000)}`;
+    const amountPaise = Math.max(100, Math.round(onlinePayTotal * 100));
     if (razorpayKey) {
       const loaded = await loadRazorpayScript();
       if (loaded && window.Razorpay) {
-        const rzp = new window.Razorpay({
+        let rzpOrderId = '';
+        try {
+          const apiBase = import.meta.env.VITE_API_URL || '';
+          const orderResp = await fetch(`${apiBase}/api/razorpay/create-order`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              amount: amountPaise,
+              currency: 'INR',
+              receipt: id,
+            }),
+          });
+          if (orderResp.ok) {
+            const orderData = await orderResp.json();
+            rzpOrderId = orderData?.order_id || '';
+          }
+        } catch {}
+
+        const options = {
           key: razorpayKey,
-          amount: Math.round(onlinePayTotal * 100),
+          amount: amountPaise,
           currency: 'INR',
           name: 'Agamagil',
           description: `Order ${id} (${methodLabel})`,
+          ...(rzpOrderId ? { order_id: rzpOrderId } : {}),
           prefill: {
             name: address.fullName || '',
             email: address.email || otpEmail || '',
@@ -421,18 +511,15 @@ export default function CartDrawer() {
           },
           theme: { color: '#123b2a' },
           handler: (resp) => {
-            setOrderId(`${id} (${resp.razorpay_payment_id || methodLabel})`);
-            clearCart();
-            setStep('success');
+            finalizeOrder(id, methodLabel, resp?.razorpay_payment_id || '');
           },
-        });
+        };
+        const rzp = new window.Razorpay(options);
         rzp.open();
         return;
       }
     }
-    setOrderId(`${id} (${methodLabel})`);
-    clearCart();
-    setStep('success');
+    finalizeOrder(id, methodLabel);
   };
 
   const handleBack = () => {
@@ -564,7 +651,7 @@ export default function CartDrawer() {
                               <button
                                 type="button"
                                 className="sf-trash-btn"
-                                onClick={() => removeFromCart(item.key)}
+                                onClick={() => setRemoveConfirmItem(item)}
                                 aria-label="Remove item"
                               >
                                 <Trash2 size={14} />
@@ -771,9 +858,15 @@ export default function CartDrawer() {
                     <label>City *</label>
                     <input
                       type="text"
+                      list="agamagil-indian-cities"
                       value={address.city}
                       onChange={(e) => setAddress({ ...address, city: e.target.value })}
                     />
+                    <datalist id="agamagil-indian-cities">
+                      {INDIAN_CITIES.map((c) => (
+                        <option key={c} value={c} />
+                      ))}
+                    </datalist>
                   </div>
                   <div className="sf-field">
                     <label>State *</label>
@@ -1069,11 +1162,23 @@ export default function CartDrawer() {
 
           {/* ==================== STEP 6: ORDER CONFIRMED ==================== */}
           {step === 'success' && (
-            <div className="sf-success">
+            <div className="sf-success" style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="sf-icon-btn"
+                onClick={closeDrawer}
+                aria-label="Close order confirmation"
+                style={{ position: 'absolute', top: '0.65rem', right: '0.65rem' }}
+              >
+                <X size={20} strokeWidth={1.7} />
+              </button>
               <CheckCircle2 size={48} className="sf-green" />
               <h3>Order Placed Successfully!</h3>
               <p className="sf-muted">Order Reference: <strong>{orderId}</strong></p>
-              <p className="sf-muted">Confirmation sent to <strong>+91 {phone}</strong> and <strong>{address.email}</strong>.</p>
+              <p className="sf-muted">
+                Invoice emailed to <strong>{address.email || otpEmail}</strong>
+                {phone ? <> and confirmation sent to <strong>+91 {phone}</strong></> : null}.
+              </p>
               <button type="button" className="sf-cta-btn" onClick={closeDrawer}>
                 Continue Shopping
               </button>
@@ -1120,7 +1225,7 @@ export default function CartDrawer() {
         >
           <div className="sf-submodal" onClick={(e) => e.stopPropagation()}>
             <div className="sf-submodal__head">
-              <strong>Do you want to remove 1 item?</strong>
+              <strong>Are you sure you want to delete this product?</strong>
               <button type="button" className="sf-icon-btn" onClick={() => setRemoveConfirmItem(null)}>
                 <X size={18} />
               </button>

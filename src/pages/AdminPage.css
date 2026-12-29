@@ -1150,3 +1150,36 @@
     max-width: 100%;
   }
 }
+
+/* Clean A4 Invoice Print / PDF Styles */
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .admin-invoice-print-body,
+  .admin-invoice-print-body * {
+    visibility: visible !important;
+  }
+
+  .admin-invoice-toolbar {
+    display: none !important;
+  }
+
+  .admin-invoice-print-body {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 210mm !important;
+    margin: 0 auto !important;
+    padding: 8mm !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+  }
+}
