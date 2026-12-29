@@ -200,6 +200,81 @@ export default function AdminPage() {
     } catch {}
   };
 
+  // Inventory Transactions Audit Ledger (synced with MySQL /api/inventory/transactions)
+  const [invTxList, setInvTxList] = useState(() => {
+    try {
+      const raw = localStorage.getItem('agamagil_inv_tx_v1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {}
+    return [];
+  });
+  const [adjustTarget, setAdjustTarget] = useState(null); // { product, variant }
+  const [adjustType, setAdjustType] = useState('PURCHASE');
+  const [adjustQty, setAdjustQty] = useState('10');
+  const [adjustNotes, setAdjustNotes] = useState('');
+
+  const recordInventoryAdjustment = async (e) => {
+    e.preventDefault();
+    if (!adjustTarget) return;
+    const { product, variant } = adjustTarget;
+    const absQty = Math.max(1, Number(adjustQty) || 0);
+    const isOut = adjustType === 'DAMAGE' || adjustType === 'SALE' || adjustType === 'PRODUCTION_OUT';
+    const delta = isOut ? -absQty : absQty;
+    const currentStock = typeof variant.stock === 'number' ? variant.stock : 10;
+    const nextStock = Math.max(0, currentStock + delta);
+
+    // Update product variant stock in StoreContext / MySQL
+    const nextVariants = (product.variants || []).map((v) =>
+      v.id === variant.id ? { ...v, stock: nextStock, inStock: nextStock > 0 } : v
+    );
+    updateProduct(product.id, { ...product, variants: nextVariants });
+
+    // Record audit ledger entry
+    const entry = {
+      id: Date.now(),
+      product_id: product.id,
+      product_name: product.name,
+      variant_id: variant.id,
+      variant_label: variant.label,
+      transaction_type: adjustType,
+      quantity_change: delta,
+      balance_after: nextStock,
+      reference_type: 'MANUAL',
+      notes: adjustNotes.trim() || `${adjustType} update`,
+      created_at: new Date().toISOString(),
+    };
+    const nextList = [entry, ...invTxList].slice(0, 200);
+    setInvTxList(nextList);
+    try {
+      localStorage.setItem('agamagil_inv_tx_v1', JSON.stringify(nextList));
+    } catch {}
+
+    // Best-effort sync to MySQL backend when running
+    try {
+      await fetch(`${import.meta.env.VITE_API_URL || ''}/api/inventory/adjust`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: product.id,
+          productName: product.name,
+          variantId: variant.id,
+          variantLabel: variant.label,
+          transactionType: adjustType,
+          quantityChange: delta,
+          notes: entry.notes,
+        }),
+      });
+    } catch {}
+
+    showToast(`${product.name} (${variant.label}) stock updated to ${nextStock}.`);
+    setAdjustTarget(null);
+    setAdjustNotes('');
+    setAdjustQty('10');
+  };
+
   const lowStockAlerts = useMemo(() => {
     const alerts = [];
     for (const p of products) {
@@ -2383,13 +2458,25 @@ export default function AdminPage() {
                                 {vars.map((v) => {
                                   const s = typeof v.stock === 'number' ? v.stock : 10;
                                   return (
-                                    <span
+                                    <button
                                       key={v.id}
+                                      type="button"
                                       className="admin-count-badge tabular-nums"
-                                      style={s <= 0 ? { background: '#fee4e2', color: '#b42318' } : s <= 5 ? { background: '#fef3c7', color: '#b45309' } : {}}
+                                      onClick={() => {
+                                        setAdjustTarget({ product: p, variant: v });
+                                        setAdjustType('PURCHASE');
+                                        setAdjustQty('10');
+                                        setAdjustNotes('');
+                                      }}
+                                      title="Click to adjust stock for this variant"
+                                      style={{
+                                        cursor: 'pointer',
+                                        border: 'none',
+                                        ...(s <= 0 ? { background: '#fee4e2', color: '#b42318' } : s <= 5 ? { background: '#fef3c7', color: '#b45309' } : {}),
+                                      }}
                                     >
-                                      {v.label}: {s}
-                                    </span>
+                                      {v.label}: {s} ✎
+                                    </button>
                                   );
                                 })}
                               </div>
@@ -2421,6 +2508,124 @@ export default function AdminPage() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+
+              {/* Inventory Adjustment Modal */}
+              {adjustTarget && (
+                <div
+                  className="admin-edit-backdrop"
+                  role="dialog"
+                  aria-modal="true"
+                  onClick={() => setAdjustTarget(null)}
+                >
+                  <form
+                    className="admin-edit-modal"
+                    style={{ maxWidth: '460px' }}
+                    onClick={(e) => e.stopPropagation()}
+                    onSubmit={recordInventoryAdjustment}
+                  >
+                    <div className="admin-card__head">
+                      <h2>Adjust Stock — {adjustTarget.product.name} ({adjustTarget.variant.label})</h2>
+                      <button type="button" className="admin-icon-btn" onClick={() => setAdjustTarget(null)}>
+                        <X size={18} />
+                      </button>
+                    </div>
+                    <p className="admin-muted" style={{ marginBottom: '1rem' }}>
+                      Current On Hand: <strong>{typeof adjustTarget.variant.stock === 'number' ? adjustTarget.variant.stock : 10}</strong>
+                    </p>
+                    <div className="form-field" style={{ marginBottom: '0.85rem' }}>
+                      <label className="form-label">Transaction Type</label>
+                      <select
+                        className="form-input"
+                        value={adjustType}
+                        onChange={(e) => setAdjustType(e.target.value)}
+                      >
+                        <option value="PURCHASE">PURCHASE (Restock +)</option>
+                        <option value="PRODUCTION_IN">PRODUCTION_IN (+)</option>
+                        <option value="RETURN">RETURN (+)</option>
+                        <option value="DAMAGE">DAMAGE (-)</option>
+                        <option value="PRODUCTION_OUT">PRODUCTION_OUT (-)</option>
+                        <option value="ADJUSTMENT">ADJUSTMENT (+)</option>
+                      </select>
+                    </div>
+                    <div className="form-field" style={{ marginBottom: '0.85rem' }}>
+                      <label className="form-label">Quantity</label>
+                      <input
+                        type="number"
+                        min="1"
+                        className="form-input"
+                        value={adjustQty}
+                        onChange={(e) => setAdjustQty(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="form-field" style={{ marginBottom: '1.15rem' }}>
+                      <label className="form-label">Notes (optional)</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        placeholder="e.g. Batch #12 received"
+                        value={adjustNotes}
+                        onChange={(e) => setAdjustNotes(e.target.value)}
+                      />
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+                      <button type="button" className="btn btn-secondary" onClick={() => setAdjustTarget(null)}>
+                        Cancel
+                      </button>
+                      <button type="submit" className="btn btn-primary">
+                        Save Adjustment
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {/* Inventory Transactions Audit Ledger */}
+              <div className="admin-card">
+                <div className="admin-card__head">
+                  <div>
+                    <h2>Inventory Transactions (Audit Ledger)</h2>
+                    <p className="admin-muted">
+                      History of restocks, returns, damage, and manual stock adjustments.
+                    </p>
+                  </div>
+                </div>
+                {invTxList.length === 0 ? (
+                  <p className="admin-muted">No inventory transactions recorded yet. Click any variant badge above to adjust stock.</p>
+                ) : (
+                  <div className="admin-table-wrap">
+                    <table className="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th>Product / Variant</th>
+                          <th>Type</th>
+                          <th>Change</th>
+                          <th>Balance After</th>
+                          <th>Notes</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {invTxList.map((tx) => (
+                          <tr key={tx.id}>
+                            <td className="admin-muted">{new Date(tx.created_at).toLocaleString()}</td>
+                            <td>
+                              <strong>{tx.product_name}</strong>
+                              <span className="admin-muted"> · {tx.variant_label}</span>
+                            </td>
+                            <td><span className="admin-count-badge">{tx.transaction_type}</span></td>
+                            <td className="tabular-nums" style={{ fontWeight: 700, color: tx.quantity_change >= 0 ? '#15803d' : '#b42318' }}>
+                              {tx.quantity_change >= 0 ? `+${tx.quantity_change}` : tx.quantity_change}
+                            </td>
+                            <td className="tabular-nums"><strong>{tx.balance_after}</strong></td>
+                            <td className="admin-muted">{tx.notes || '-'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </div>
           )}

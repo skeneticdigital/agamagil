@@ -780,6 +780,98 @@ app.post('/api/auth/verify-otp', (req, res) => {
   return res.json({ ok: true });
 });
 
+// ==========================================
+// INVENTORY MANAGEMENT (MySQL Audit Ledger)
+// ==========================================
+async function ensureInventoryTable() {
+  if (typeof pool === 'undefined' || !pool) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS inventory_transactions (
+      id BIGINT AUTO_INCREMENT PRIMARY KEY,
+      product_id VARCHAR(100) NOT NULL,
+      product_name VARCHAR(200) NOT NULL,
+      variant_id VARCHAR(100) NOT NULL,
+      variant_label VARCHAR(80) NOT NULL,
+      transaction_type VARCHAR(30) NOT NULL,
+      quantity_change DECIMAL(12,3) NOT NULL,
+      balance_after DECIMAL(12,3) NOT NULL,
+      reference_type VARCHAR(30) DEFAULT 'MANUAL',
+      reference_id VARCHAR(64) DEFAULT NULL,
+      notes VARCHAR(300) DEFAULT NULL,
+      created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_inv_tx_variant_created (variant_id, created_at)
+    )
+  `);
+}
+
+app.get('/api/inventory/transactions', async (_req, res) => {
+  try {
+    await ensureInventoryTable();
+    const [rows] = await pool.query(
+      'SELECT * FROM inventory_transactions ORDER BY created_at DESC LIMIT 200'
+    );
+    return res.json({ transactions: rows });
+  } catch (err) {
+    return res.status(500).json({ error: `Failed to load inventory transactions: ${err.message}` });
+  }
+});
+
+app.post('/api/inventory/adjust', async (req, res) => {
+  try {
+    await ensureInventoryTable();
+    const {
+      productId,
+      productName,
+      variantId,
+      variantLabel,
+      transactionType,
+      quantityChange,
+      notes,
+      referenceType = 'MANUAL',
+      referenceId = null,
+    } = req.body || {};
+
+    const delta = Number(quantityChange);
+    if (!variantId || !Number.isFinite(delta)) {
+      return res.status(400).json({ error: 'variantId and numeric quantityChange are required.' });
+    }
+
+    const [vRows] = await pool.query('SELECT stock FROM product_variants WHERE id = ? LIMIT 1', [variantId]);
+    const currentStock = vRows.length > 0 ? Number(vRows[0].stock ?? 0) : 0;
+    const balanceAfter = Math.max(0, currentStock + delta);
+
+    if (vRows.length > 0) {
+      await pool.query('UPDATE product_variants SET stock = ? WHERE id = ?', [balanceAfter, variantId]);
+    }
+
+    const [result] = await pool.query(
+      `INSERT INTO inventory_transactions
+        (product_id, product_name, variant_id, variant_label, transaction_type, quantity_change, balance_after, reference_type, reference_id, notes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        String(productId || ''),
+        String(productName || ''),
+        String(variantId),
+        String(variantLabel || ''),
+        String(transactionType || 'ADJUSTMENT'),
+        delta,
+        balanceAfter,
+        String(referenceType),
+        referenceId ? String(referenceId) : null,
+        notes ? String(notes).slice(0, 300) : null,
+      ]
+    );
+
+    return res.json({
+      ok: true,
+      id: result.insertId,
+      balanceAfter,
+    });
+  } catch (err) {
+    return res.status(500).json({ error: `Inventory adjustment failed: ${err.message}` });
+  }
+});
+
 initDatabase()
   .then(() => {
     app.listen(PORT, () => {
